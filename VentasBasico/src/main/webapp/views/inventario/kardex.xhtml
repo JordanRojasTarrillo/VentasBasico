@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Historial / Kardex · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="inv-kardex"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Historial / Kardex"/>
+            <ui:param name="pageHint"  value="Movimientos de stock por producto en un rango de fechas."/>
+        </ui:include>
+
+        <div class="dash-content">
+        <h:form id="frmKardex" prependId="false">
+
+            <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                        infoClass="msgs__item msgs__item--info"
+                        warnClass="msgs__item msgs__item--warn"
+                        errorClass="msgs__item msgs__item--err"/>
+
+            <!-- Filtros -->
+            <section class="panel panel--lift" aria-labelledby="tituloKardex">
+                <div class="panel__head panel__head--row">
+                    <div>
+                        <h2 id="tituloKardex" class="panel__title">🖨️ Kardex de Inventario</h2>
+                        <span class="panel__meta">Entradas por compra y salidas por ajuste.</span>
+                    </div>
+                </div>
+
+                <div class="grid-form" style="margin-bottom:1rem;">
+                    <div class="grid-form__field">
+                        <h:outputLabel for="selProdKardex" value="Producto *"/>
+                        <h:selectOneMenu id="selProdKardex"
+                                         value="#{inventarioBean.kardexProductoId}"
+                                         styleClass="input">
+                            <f:selectItem itemLabel="— Seleccione un producto —"
+                                          itemValue="#{null}" noSelectionOption="true"/>
+                            <f:selectItems value="#{inventarioBean.productos}" var="p"
+                                           itemValue="#{p.id}" itemLabel="#{p.nombre}"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="grid-form__field">
+                        <h:outputLabel for="kardexDesde" value="Desde"/>
+                        <h:inputText id="kardexDesde" value="#{inventarioBean.kardexDesde}"
+                                     styleClass="input" pt:type="date"
+                                     converter="localDateConverter"
+                                     converterMessage="Fecha inválida (formato esperado: yyyy-mm-dd)."/>
+                    </div>
+                    <div class="grid-form__field">
+                        <h:outputLabel for="kardexHasta" value="Hasta"/>
+                        <h:inputText id="kardexHasta" value="#{inventarioBean.kardexHasta}"
+                                     styleClass="input" pt:type="date"
+                                     converter="localDateConverter"
+                                     converterMessage="Fecha inválida (formato esperado: yyyy-mm-dd)."/>
+                    </div>
+                    <div class="grid-form__actions">
+                        <h:commandButton value="Consultar"
+                                         action="#{inventarioBean.consultarKardex}"
+                                         styleClass="btn-primary"
+                                         process="@form"
+                                         update="panelKardex msgsGlobal"/>
+                    </div>
+                </div>
+
+                <!-- Resultados -->
+                <h:panelGroup id="panelKardex" layout="block">
+
+                    <h:panelGroup layout="block"
+                                  rendered="#{inventarioBean.kardexProductoId != null and inventarioBean.kardexVacio}">
+                        <div class="empty-state">
+                            <div class="empty-state__icon">📭</div>
+                            <p>No hay movimientos en el período seleccionado.</p>
+                        </div>
+                    </h:panelGroup>
+
+                    <!-- Entradas (Compras) -->
+                    <h:panelGroup layout="block" rendered="#{not empty inventarioBean.kardexCompras}">
+                        <h3 style="color:#059669; margin:1rem 0 .5rem; font-size:1rem;">
+                            📥 Entradas por Compra
+                        </h3>
+                        <div class="table-wrap">
+                            <table class="kardex-table data-table--rounded">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Compra #</th>
+                                        <th>Proveedor</th>
+                                        <th>Cantidad</th>
+                                        <th>P. Costo Unit.</th>
+                                        <th>Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{inventarioBean.kardexCompras}" var="c">
+                                        <ui:repeat value="#{c.detalles}" var="d">
+                                            <h:panelGroup rendered="#{d.producto.id eq inventarioBean.kardexProductoId}">
+                                                <tr>
+                                                    <td><h:outputText value="#{c.fechaHora}">
+                                                        <f:converter converterId="localDateTimeConverter"/>
+                                                    </h:outputText></td>
+                                                    <td><span class="kardex-entrada">#<h:outputText value="#{c.id}"/></span></td>
+                                                    <td><h:outputText value="#{c.proveedor.razonSocial}"/></td>
+                                                    <td class="kardex-entrada">+<h:outputText value="#{d.cantidad}"/></td>
+                                                    <td>S/ <h:outputText value="#{d.precioCostoUnitario}">
+                                                        <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                    </h:outputText></td>
+                                                    <td>S/ <h:outputText value="#{d.subtotal}">
+                                                        <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                    </h:outputText></td>
+                                                </tr>
+                                            </h:panelGroup>
+                                        </ui:repeat>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:panelGroup>
+
+                    <!-- Salidas (Ajustes) -->
+                    <h:panelGroup layout="block" rendered="#{not empty inventarioBean.kardexAjustes}">
+                        <h3 style="color:#ef4444; margin:1.5rem 0 .5rem; font-size:1rem;">
+                            📤 Salidas por Ajuste
+                        </h3>
+                        <div class="table-wrap">
+                            <table class="kardex-table data-table--rounded">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Ajuste #</th>
+                                        <th>Motivo</th>
+                                        <th>Cantidad</th>
+                                        <th>Observación</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{inventarioBean.kardexAjustes}" var="a">
+                                        <tr>
+                                            <td><h:outputText value="#{a.fechaHora}">
+                                                <f:converter converterId="localDateTimeConverter"/>
+                                            </h:outputText></td>
+                                            <td><span class="kardex-salida">#<h:outputText value="#{a.id}"/></span></td>
+                                            <td><h:outputText value="#{a.motivo}"/></td>
+                                            <td class="kardex-salida">-<h:outputText value="#{a.cantidad}"/></td>
+                                            <td><h:outputText value="#{a.observacion != null ? a.observacion : '—'}"/></td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:panelGroup>
+
+                </h:panelGroup>
+            </section>
+
+        </h:form>
+        </div>
+    </div>
+</div>
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+</h:body>
+</f:view>
+</html>

@@ -35,6 +35,13 @@ public class Producto implements Serializable {
     @Column(length = 512)
     private String imagen;
 
+    /**
+     * Baja lógica del producto. Si es null se considera activo (para compatibilidad
+     * con BD existentes antes de agregar la columna).
+     */
+    @Column(name = "activo")
+    private Boolean activo = true;
+
     // Constructor vacío
     public Producto() {
     }
@@ -82,6 +89,13 @@ public class Producto implements Serializable {
 
     public String getImagen() { return imagen; }
     public void setImagen(String imagen) { this.imagen = imagen; }
+
+    public Boolean getActivo() { return activo; }
+    public void setActivo(Boolean activo) { this.activo = activo; }
+
+    public boolean isActivoSafe() {
+        return activo == null || Boolean.TRUE.equals(activo);
+    }
 
     @Override
     public String toString() {

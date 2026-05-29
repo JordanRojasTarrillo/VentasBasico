@@ -1,6 +1,9 @@
 package com.pe.senati.ventasbasico.dao;
 
 import com.pe.senati.ventasbasico.model.Producto;
+import com.pe.senati.ventasbasico.model.DetalleCompra;
+import com.pe.senati.ventasbasico.model.DetalleVenta;
+import com.pe.senati.ventasbasico.model.AjusteSalida;
 import com.pe.senati.ventasbasico.util.JPAUtil;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -38,7 +41,7 @@ public class ProductoDAO {
         try {
 
             return em.createQuery(
-                    "SELECT p FROM Producto p ORDER BY p.id DESC",
+                    "SELECT p FROM Producto p WHERE (p.activo IS NULL OR p.activo = true) ORDER BY p.id DESC",
                     Producto.class
             ).getResultList();
 
@@ -64,7 +67,8 @@ public class ProductoDAO {
 
             return em.createQuery(
                             "SELECT p FROM Producto p "
-                                    + "WHERE LOWER(p.nombre) LIKE LOWER(:f) "
+                                    + "WHERE (p.activo IS NULL OR p.activo = true) "
+                                    + "AND LOWER(p.nombre) LIKE LOWER(:f) "
                                     + "ORDER BY p.id DESC",
                             Producto.class)
                     .setParameter("f", "%" + f + "%")
@@ -127,6 +131,25 @@ public class ProductoDAO {
         EntityManager em = JPAUtil.getEntityManager();
 
         try {
+            // Si el producto ya fue usado en compras/ventas/ajustes, NO lo borres físicamente:
+            // haz baja lógica (activo=false) para no romper historial ni FKs.
+            Long usados = em.createQuery(
+                            "SELECT COUNT(d) FROM DetalleCompra d WHERE d.producto.id = :id", Long.class)
+                    .setParameter("id", id)
+                    .getSingleResult();
+            usados += em.createQuery(
+                            "SELECT COUNT(d) FROM DetalleVenta d WHERE d.producto.id = :id", Long.class)
+                    .setParameter("id", id)
+                    .getSingleResult();
+            usados += em.createQuery(
+                            "SELECT COUNT(a) FROM AjusteSalida a WHERE a.producto.id = :id", Long.class)
+                    .setParameter("id", id)
+                    .getSingleResult();
+
+            if (usados != null && usados > 0) {
+                desactivar(id);
+                return;
+            }
 
             em.getTransaction().begin();
 
@@ -144,6 +167,23 @@ public class ProductoDAO {
 
         }
 
+    }
+
+    /** Baja lógica del producto: activo=false. */
+    public void desactivar(Integer id) {
+        if (id == null) return;
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Producto p = em.find(Producto.class, id);
+            if (p != null) {
+                p.setActivo(false);
+                em.merge(p);
+            }
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
     }
 
     public void actualizarImagen(Integer id, String imagenRuta) {
@@ -168,7 +208,7 @@ public class ProductoDAO {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery(
-                    "SELECT p FROM Producto p WHERE p.codigoBarras = :c",
+                    "SELECT p FROM Producto p WHERE (p.activo IS NULL OR p.activo = true) AND p.codigoBarras = :c",
                     Producto.class)
                     .setParameter("c", codigo.trim())
                     .getResultList();
@@ -182,7 +222,7 @@ public class ProductoDAO {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             return em.createQuery(
-                    "SELECT p FROM Producto p WHERE p.stock < :min ORDER BY p.stock ASC",
+                    "SELECT p FROM Producto p WHERE (p.activo IS NULL OR p.activo = true) AND p.stock < :min ORDER BY p.stock ASC",
                     Producto.class)
                     .setParameter("min", minimo)
                     .getResultList();

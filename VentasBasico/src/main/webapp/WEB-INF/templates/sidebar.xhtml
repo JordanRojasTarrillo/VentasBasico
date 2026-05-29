@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core">
+
+<!--
+  Sidebar jerárquico reutilizable.
+  Uso: <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+           <ui:param name="vistaActual" value="dashboard"/>
+       </ui:include>
+
+  Valores de vistaActual:
+    dashboard
+    inv-compras | inv-ajustes | inv-stock | inv-kardex
+    prov-directorio | prov-historial
+    venta-pos | venta-historial | venta-reporte
+-->
+
+<ui:composition>
+<aside class="dash-sidebar" id="dashSidebar" aria-label="Menú principal">
+
+    <div class="dash-sidebar__brand">
+        <span class="dash-sidebar__mark">VB</span>
+        <div>
+            <div class="dash-sidebar__title">VentasBasico</div>
+            <div class="dash-sidebar__tag">Panel</div>
+        </div>
+    </div>
+
+    <div class="dash-nav-stack">
+        <nav class="dash-nav" aria-label="Navegación principal">
+
+            <div class="dash-nav__label">Menú</div>
+
+            <!-- Dashboard -->
+            <a class="nav-direct #{vistaActual eq 'dashboard' ? 'nav-direct--active' : ''}"
+               href="#{facesContext.externalContext.requestContextPath}/views/dashboard.xhtml">
+                📊 Dashboard
+            </a>
+
+            <div class="nav-divider"/>
+
+            <!-- ── Módulo Inventario ── -->
+            <div class="nav-module #{vistaActual.startsWith('inv-') ? 'nav-module--open' : ''}"
+                 id="modInventario">
+                <button type="button" class="nav-module__header"
+                        onclick="vbToggleModulo('modInventario')"
+                        aria-expanded="#{vistaActual.startsWith('inv-') ? 'true' : 'false'}">
+                    <span>📦 Inventario</span>
+                    <span class="nav-module__arrow">▶</span>
+                </button>
+                <div class="nav-module__items">
+                    <a class="nav-module__link #{vistaActual eq 'inv-compras' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/inventario/compras.xhtml">
+                        📥 Entradas / Compras
+                    </a>
+                    <a class="nav-module__link #{vistaActual eq 'inv-ajustes' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/inventario/ajustes.xhtml">
+                        📤 Ajustes de Salida
+                    </a>
+                    <a class="nav-module__link #{vistaActual eq 'inv-stock' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/inventario/stock.xhtml">
+                        📋 Control de Stock
+                    </a>
+                    <a class="nav-module__link #{vistaActual eq 'inv-kardex' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/inventario/kardex.xhtml">
+                        🖨️ Historial / Kardex
+                    </a>
+                </div>
+            </div>
+
+            <!-- ── Módulo Proveedores ── -->
+            <div class="nav-module #{vistaActual.startsWith('prov-') ? 'nav-module--open' : ''}"
+                 id="modProveedores">
+                <button type="button" class="nav-module__header"
+                        onclick="vbToggleModulo('modProveedores')"
+                        aria-expanded="#{vistaActual.startsWith('prov-') ? 'true' : 'false'}">
+                    <span>🤝 Proveedores</span>
+                    <span class="nav-module__arrow">▶</span>
+                </button>
+                <div class="nav-module__items">
+                    <a class="nav-module__link #{vistaActual eq 'prov-directorio' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/proveedores/directorio.xhtml">
+                        👥 Directorio
+                    </a>
+                    <a class="nav-module__link #{vistaActual eq 'prov-historial' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/proveedores/historial.xhtml">
+                        📊 Historial de Compras
+                    </a>
+                </div>
+            </div>
+
+            <!-- ── Módulo Ventas ── -->
+            <div class="nav-module #{vistaActual.startsWith('venta-') ? 'nav-module--open' : ''}"
+                 id="modVentas">
+                <button type="button" class="nav-module__header"
+                        onclick="vbToggleModulo('modVentas')"
+                        aria-expanded="#{vistaActual.startsWith('venta-') ? 'true' : 'false'}">
+                    <span>🛒 Ventas</span>
+                    <span class="nav-module__arrow">▶</span>
+                </button>
+                <div class="nav-module__items">
+                    <a class="nav-module__link #{vistaActual eq 'venta-pos' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/ventas/pos.xhtml">
+                        🖥️ Punto de Venta
+                    </a>
+                    <a class="nav-module__link #{vistaActual eq 'venta-historial' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/ventas/historial.xhtml">
+                        🧾 Historial de Ventas
+                    </a>
+                    <a class="nav-module__link #{vistaActual eq 'venta-reporte' ? 'nav-module__link--active' : ''}"
+                       href="#{facesContext.externalContext.requestContextPath}/views/ventas/reporte.xhtml">
+                        🖨️ Reporte Diario / PDF
+                    </a>
+                </div>
+            </div>
+
+            <div class="nav-divider"/>
+
+            <!-- Acceso rápido a productos (compatibilidad con vistas antiguas) -->
+            <a class="nav-module__link #{vistaActual eq 'productos' ? 'nav-module__link--active' : ''}"
+               href="#{facesContext.externalContext.requestContextPath}/views/productos/lista.xhtml"
+               style="margin-left:0;">
+                🗂️ Catálogo de Productos
+            </a>
+
+        </nav>
+    </div>
+
+    <div class="dash-sidebar__foot">
+        <small>SENATI · MVC + JPA</small>
+    </div>
+
+</aside>
+</ui:composition>
+</html>

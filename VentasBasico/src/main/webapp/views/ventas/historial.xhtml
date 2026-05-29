@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Historial de Ventas · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="venta-historial"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Historial de Ventas"/>
+            <ui:param name="pageHint"  value="Consulta y descarga boletas de ventas anteriores."/>
+        </ui:include>
+
+        <div class="dash-content">
+        <h:form id="frmHistVentas" prependId="false">
+
+            <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                        infoClass="msgs__item msgs__item--info"
+                        warnClass="msgs__item msgs__item--warn"
+                        errorClass="msgs__item msgs__item--err"/>
+
+            <!-- Navegación de fecha (reutiliza ReporteBean) -->
+            <section class="panel panel--lift" aria-labelledby="tituloHistVentas">
+                <div class="panel__head panel__head--row">
+                    <div>
+                        <h2 id="tituloHistVentas" class="panel__title">🧾 Historial de Ventas</h2>
+                        <span class="panel__meta">
+                            <h:outputText value="#{reporteBean.cantidadVentas}"/> ventas el
+                            <h:outputText value="#{reporteBean.fechaFormateada}"/>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Navegación de fecha -->
+                <div style="display:flex; align-items:center; gap:.75rem; margin-bottom:1.25rem; flex-wrap:wrap;">
+                    <h:commandButton value="◀ Día anterior" action="#{reporteBean.diaAnterior}"
+                                     styleClass="btn-ghost" update="panelHistorial"/>
+                    <span style="font-size:1.1rem; font-weight:600; color:#7f1221; min-width:120px; text-align:center;">
+                        <h:outputText value="#{reporteBean.fechaFormateada}"/>
+                        <h:outputText value=" (Hoy)" rendered="#{reporteBean.hoy}"
+                                      style="font-size:.75rem; color:#10b981;"/>
+                    </span>
+                    <h:commandButton value="Día siguiente ▶" action="#{reporteBean.diaSiguiente}"
+                                     styleClass="btn-ghost" update="panelHistorial"
+                                     disabled="#{reporteBean.hoy}"/>
+                    <h:commandButton value="📅 Hoy" action="#{reporteBean.irHoy}"
+                                     styleClass="btn-secondary" update="panelHistorial"
+                                     rendered="#{not reporteBean.hoy}"/>
+                </div>
+
+                <h:panelGroup id="panelHistorial" layout="block">
+
+                    <h:panelGroup layout="block" rendered="#{empty reporteBean.ventasDelDia}">
+                        <div class="empty-state">
+                            <div class="empty-state__icon">📭</div>
+                            <p>No hay ventas registradas para este día.</p>
+                            <p><a href="#{facesContext.externalContext.requestContextPath}/views/ventas/pos.xhtml">
+                                Ir al Punto de Venta →
+                            </a></p>
+                        </div>
+                    </h:panelGroup>
+
+                    <h:panelGroup layout="block" rendered="#{not empty reporteBean.ventasDelDia}">
+                        <div class="table-wrap">
+                            <table class="data-table data-table--rounded">
+                                <thead class="data-table__head">
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">Hora</th>
+                                        <th scope="col">Cliente</th>
+                                        <th scope="col">Productos</th>
+                                        <th class="col-price" scope="col">Total</th>
+                                        <th class="col-price" scope="col">Ganancia</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{reporteBean.ventasDelDia}" var="v" varStatus="st">
+                                        <tr class="data-table__row #{st.index mod 2 eq 1 ? 'data-table__row--alt' : ''}">
+                                            <td class="col-num">
+                                                <span class="cell-num"><h:outputText value="#{v.id}"/></span>
+                                            </td>
+                                            <td><h:outputText value="#{reporteBean.formatearHora(v)}"/></td>
+                                            <td>
+                                                <h:outputText value="#{v.clienteNombre != null ? v.clienteNombre : 'Consumidor final'}"/>
+                                            </td>
+                                            <td>
+                                                <ui:repeat value="#{v.detalles}" var="d" varStatus="ds">
+                                                    <h:outputText value="#{d.producto.nombre} x#{d.cantidad}"/>
+                                                    <h:outputText value=", " rendered="#{not ds.last}"/>
+                                                </ui:repeat>
+                                            </td>
+                                            <td class="col-price" style="color:#7f1221; font-weight:600;">
+                                                S/ <h:outputText value="#{v.totalPagado}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                            <td class="col-price" style="color:#10b981; font-weight:600;">
+                                                S/ <h:outputText value="#{reporteBean.calcularGananciaVenta(v)}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:panelGroup>
+
+                </h:panelGroup>
+            </section>
+
+        </h:form>
+        </div>
+    </div>
+</div>
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+</h:body>
+</f:view>
+</html>

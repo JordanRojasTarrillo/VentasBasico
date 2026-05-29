@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Entradas / Compras · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="inv-compras"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Entradas / Compras"/>
+            <ui:param name="pageHint"  value="Registra el ingreso de stock asociado a un proveedor."/>
+        </ui:include>
+
+        <div class="dash-content">
+        <h:form id="frmCompras" prependId="false">
+
+            <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                        infoClass="msgs__item msgs__item--info"
+                        warnClass="msgs__item msgs__item--warn"
+                        errorClass="msgs__item msgs__item--err"/>
+
+            <!-- Formulario de línea -->
+            <section class="panel panel--lift panel--buy" aria-labelledby="tituloCompra">
+                <div class="panel__head panel__head--row">
+                    <div>
+                        <h2 id="tituloCompra" class="panel__title">Nueva Compra</h2>
+                        <span class="panel__meta">Selecciona proveedor, agrega productos y confirma.</span>
+                    </div>
+                </div>
+
+                <!-- Proveedor y observación -->
+                <div class="grid-form" style="margin-bottom:1rem;">
+                    <div class="grid-form__field">
+                        <h:outputLabel for="selProveedor" value="Proveedor *"/>
+                        <h:selectOneMenu id="selProveedor"
+                                         value="#{inventarioBean.proveedorSeleccionadoId}"
+                                         required="true"
+                                         requiredMessage="Seleccione un proveedor."
+                                         styleClass="input">
+                            <f:selectItem itemLabel="— Seleccione un proveedor —"
+                                          itemValue="#{null}" noSelectionOption="true"/>
+                            <f:selectItems value="#{inventarioBean.proveedores}" var="pv"
+                                           itemValue="#{pv.id}"
+                                           itemLabel="#{pv.razonSocial} (#{pv.ruc})"/>
+                        </h:selectOneMenu>
+                        <h:message for="selProveedor" styleClass="field-msg field-msg--err"/>
+                    </div>
+                    <div class="grid-form__field">
+                        <h:outputLabel for="obsCompra" value="Observación (opcional)"/>
+                        <h:inputText id="obsCompra" value="#{inventarioBean.compraObservacion}"
+                                     styleClass="input" pt:placeholder="Ej: Factura #001"/>
+                    </div>
+                </div>
+
+                <!-- Agregar línea -->
+                <div class="grid-form buy-line-box">
+                    <div class="grid-form__field">
+                        <h:outputLabel for="selProducto" value="Producto"/>
+                        <h:selectOneMenu id="selProducto"
+                                         value="#{inventarioBean.compraProductoId}"
+                                         required="true"
+                                         requiredMessage="Seleccione un producto."
+                                         styleClass="input">
+                            <f:selectItem itemLabel="— Seleccione —" itemValue="#{null}" noSelectionOption="true"/>
+                            <f:selectItems value="#{inventarioBean.productos}" var="p"
+                                           itemValue="#{p.id}"
+                                           itemLabel="#{p.nombre} (stock: #{p.stock})"/>
+                        </h:selectOneMenu>
+                        <h:message for="selProducto" styleClass="field-msg field-msg--err"/>
+                    </div>
+                    <div class="grid-form__field">
+                        <h:outputLabel for="cantCompra" value="Cantidad"/>
+                        <h:inputText id="cantCompra" value="#{inventarioBean.compraCantidad}"
+                                     styleClass="input"
+                                     pt:type="number" pt:min="1" pt:inputmode="numeric"
+                                     required="true"
+                                     requiredMessage="Ingrese la cantidad."
+                                     converterMessage="Ingrese un número entero válido.">
+                            <f:convertNumber integerOnly="true"/>
+                            <f:validateLongRange minimum="1" message="La cantidad debe ser mayor o igual a 1."/>
+                        </h:inputText>
+                        <h:message for="cantCompra" styleClass="field-msg field-msg--err"/>
+                    </div>
+                    <div class="grid-form__field">
+                        <h:outputLabel for="precioCompra" value="Precio costo unitario (S/)"/>
+                        <h:inputText id="precioCompra" value="#{inventarioBean.compraPrecioCosto}"
+                                     styleClass="input"
+                                     pt:type="number" pt:step="0.01" pt:min="0.01" pt:inputmode="decimal"
+                                     required="true"
+                                     requiredMessage="Ingrese el precio costo."
+                                     converterMessage="Ingrese un número válido.">
+                            <f:convertNumber maxFractionDigits="2" locale="en_US"/>
+                            <f:validateDoubleRange minimum="0.01" message="El precio costo debe ser mayor a 0."/>
+                        </h:inputText>
+                        <h:message for="precioCompra" styleClass="field-msg field-msg--err"/>
+                    </div>
+                    <div class="grid-form__actions">
+                        <h:commandButton value="+ Agregar línea"
+                                         action="#{inventarioBean.agregarLineaCompra}"
+                                         styleClass="btn-secondary"
+                                         process="selProducto cantCompra precioCompra"
+                                         update="tablaLineas msgsGlobal compraTotal"/>
+                    </div>
+                </div>
+
+                <!-- Tabla de líneas -->
+                <h:panelGroup id="tablaLineas" layout="block">
+                    <h:panelGroup layout="block" rendered="#{empty inventarioBean.lineasCompra}">
+                        <p class="empty-state">Agrega al menos un producto a la compra.</p>
+                    </h:panelGroup>
+                    <h:panelGroup layout="block" rendered="#{not empty inventarioBean.lineasCompra}">
+                        <div class="compra-lineas">
+                            <table class="compra-lineas__table">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Cantidad</th>
+                                        <th>P. Costo Unit.</th>
+                                        <th>Subtotal</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{inventarioBean.lineasCompra}" var="linea" varStatus="st">
+                                        <tr>
+                                            <td><h:outputText value="#{inventarioBean.getNombreProducto(linea.productoId)}"/></td>
+                                            <td><h:outputText value="#{linea.cantidad}"/></td>
+                                            <td>S/ <h:outputText value="#{linea.precioCostoUnitario}">
+                                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                            </h:outputText></td>
+                                            <td>S/ <h:outputText value="#{linea.precioCostoUnitario * linea.cantidad}">
+                                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                            </h:outputText></td>
+                                            <td>
+                                                <h:commandButton value="✕"
+                                                                 action="#{inventarioBean.quitarLineaCompra(st.index)}"
+                                                                 styleClass="act-btn act-btn--del"
+                                                                 process="@this"
+                                                                 update="tablaLineas msgsGlobal compraTotal"
+                                                                 title="Quitar línea"/>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:panelGroup>
+                </h:panelGroup>
+
+                <!-- Total y botón confirmar -->
+                <h:panelGroup id="compraTotal" layout="block">
+                    <h:panelGroup layout="block" rendered="#{not empty inventarioBean.lineasCompra}">
+                        <div class="compra-total-row">
+                            <span>Total compra:</span>
+                            <strong>S/ <h:outputText value="#{inventarioBean.totalCompra}">
+                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                            </h:outputText></strong>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                            <h:commandButton value="✅ Confirmar Compra"
+                                             action="#{inventarioBean.registrarCompra}"
+                                             styleClass="btn-primary"
+                                             process="@form"
+                                             update="tablaLineas msgsGlobal compraTotal"/>
+                        </div>
+                    </h:panelGroup>
+                </h:panelGroup>
+
+            </section>
+
+            <!-- Aviso si no hay proveedores -->
+            <h:panelGroup layout="block" rendered="#{empty inventarioBean.proveedores}">
+                <div class="panel panel--lift" style="border-left:4px solid #f59e0b;">
+                    <p style="margin:0; color:#92400e;">
+                        ⚠️ No hay proveedores registrados.
+                        <a href="#{facesContext.externalContext.requestContextPath}/views/proveedores/directorio.xhtml">
+                            Registra un proveedor primero →
+                        </a>
+                    </p>
+                </div>
+            </h:panelGroup>
+
+        </h:form>
+        </div>
+    </div>
+</div>
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+</h:body>
+</f:view>
+</html>

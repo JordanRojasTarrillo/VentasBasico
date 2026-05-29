@@ -33,7 +33,7 @@ public class LoginController implements Serializable {
                 .get("authUsername");
 
         String destino = user != null
-                ? "/views/productos/lista.xhtml?faces-redirect=true"
+                ? "/views/dashboard.xhtml?faces-redirect=true"
                 : "/login.xhtml?faces-redirect=true";
 
         fc.getApplication()

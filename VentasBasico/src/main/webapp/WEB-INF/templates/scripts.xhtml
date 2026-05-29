@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets">
+<!--
+  Scripts comunes: sidebar burger, theme toggle, sidebar jerárquico.
+-->
+<ui:composition>
+<script>
+//<![CDATA[
+// ── Sidebar burger (mobile) ───────────────────────────────────────────────
+(function () {
+    var root    = document.getElementById('dashRoot');
+    var sidebar = document.getElementById('dashSidebar');
+    var burger  = document.getElementById('dashBurger');
+    var scrim   = document.getElementById('dashScrim');
+    if (!root || !sidebar || !burger) return;
+    function setOpen(open) {
+        root.classList.toggle('dash--sidebar-open', open);
+        sidebar.classList.toggle('is-open', open);
+        burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (scrim) {
+            scrim.classList.toggle('dash-scrim--visible', open);
+            open ? scrim.removeAttribute('hidden') : scrim.setAttribute('hidden', 'hidden');
+        }
+    }
+    burger.addEventListener('click', function () {
+        setOpen(!root.classList.contains('dash--sidebar-open'));
+    });
+    if (scrim) scrim.addEventListener('click', function () { setOpen(false); });
+})();
+
+// ── Theme toggle ──────────────────────────────────────────────────────────
+(function () {
+    var root       = document.documentElement;
+    var storageKey = 'ventasbasico.theme';
+    function applyTheme(mode) {
+        var dark = mode === 'dark';
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        var btn = document.getElementById('themeToggle');
+        if (btn) btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        try { localStorage.setItem(storageKey, dark ? 'dark' : 'light'); } catch (e) {}
+    }
+    var initial = 'light';
+    try { initial = localStorage.getItem(storageKey) || 'light'; } catch (e) {}
+    applyTheme(initial === 'dark' ? 'dark' : 'light');
+    var btn = document.getElementById('themeToggle');
+    if (btn) {
+        btn.addEventListener('click', function () {
+            var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+        });
+    }
+})();
+
+// ── Sidebar jerárquico: toggle de módulos ─────────────────────────────────
+function vbToggleModulo(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var isOpen = el.classList.contains('nav-module--open');
+    el.classList.toggle('nav-module--open', !isOpen);
+    var btn = el.querySelector('.nav-module__header');
+    if (btn) btn.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+}
+
+// ── Toast SweetAlert2 ─────────────────────────────────────────────────────
+(function () {
+    var t = '#{requestScope.toastType}';
+    var m = '#{requestScope.toastMessage}';
+    if (t && m && typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: t, title: m, toast: true, position: 'top-end',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true,
+            didOpen: function (toast) {
+                toast.addEventListener('mouseenter', Swal.stopTimer);
+                toast.addEventListener('mouseleave', Swal.resumeTimer);
+            }
+        });
+    }
+})();
+//]]>
+</script>
+</ui:composition>
+</html>

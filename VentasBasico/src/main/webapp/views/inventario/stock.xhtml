@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Control de Stock · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="inv-stock"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Control de Stock"/>
+            <ui:param name="pageHint"  value="Lista de productos con precios y cantidades actuales."/>
+        </ui:include>
+
+        <div class="dash-content">
+        <h:form id="frmStock" prependId="false">
+
+            <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                        infoClass="msgs__item msgs__item--info"
+                        warnClass="msgs__item msgs__item--warn"
+                        errorClass="msgs__item msgs__item--err"/>
+
+            <section class="panel panel--lift" aria-labelledby="tituloStock">
+                <div class="panel__head panel__head--row">
+                    <div>
+                        <h2 id="tituloStock" class="panel__title">📋 Inventario actual</h2>
+                        <span class="panel__meta">
+                            <h:outputText value="#{inventarioBean.listaStock.size()}"/> productos
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Buscador -->
+                <div class="toolbar__search" style="margin-bottom:1rem;">
+                    <h:inputText id="filtroStock" value="#{inventarioBean.filtroStock}"
+                                 styleClass="input input--search"
+                                 pt:placeholder="Buscar por nombre…"
+                                 onkeyup="filtrarStockTabla()"/>
+                    <h:commandButton value="Buscar" action="#{inventarioBean.buscarStock}"
+                                     styleClass="btn-secondary" update="tablaStock msgsGlobal"/>
+                    <h:commandButton value="Limpiar" action="#{inventarioBean.limpiarFiltroStock}"
+                                     immediate="true" styleClass="btn-ghost"
+                                     update="tablaStock msgsGlobal"/>
+                </div>
+
+                <h:panelGroup id="tablaStock" layout="block">
+                    <h:panelGroup layout="block" rendered="#{empty inventarioBean.listaStock}">
+                        <div class="empty-state">
+                            <div class="empty-state__icon">📦</div>
+                            <p>No hay productos que coincidan con el filtro.</p>
+                        </div>
+                    </h:panelGroup>
+
+                    <h:panelGroup layout="block" rendered="#{not empty inventarioBean.listaStock}">
+                        <div class="table-wrap">
+                            <table class="data-table data-table--rounded">
+                                <thead class="data-table__head">
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Código</th>
+                                        <th class="col-price" scope="col">Costo (S/)</th>
+                                        <th class="col-price" scope="col">Venta (S/)</th>
+                                        <th class="col-stock" scope="col">Stock</th>
+                                        <th scope="col">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{inventarioBean.listaStock}" var="p" varStatus="st">
+                                        <tr class="data-table__row #{st.index mod 2 eq 1 ? 'data-table__row--alt' : ''}">
+                                            <td class="col-num"><h:outputText value="#{p.id}"/></td>
+                                            <td>
+                                                <span class="cell-product__name">
+                                                    <h:outputText value="#{p.nombre}"/>
+                                                </span>
+                                            </td>
+                                            <td><small><h:outputText value="#{p.codigoBarras != null ? p.codigoBarras : '—'}"/></small></td>
+                                            <td class="col-price">
+                                                <h:outputText value="#{p.precioCosto != null ? p.precioCosto : 0}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                            <td class="col-price">
+                                                <h:outputText value="#{p.precio}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                            <td class="col-stock">
+                                                <div class="stock-meter">
+                                                    <div class="stock-meter__track">
+                                                        <div class="stock-meter__bar"
+                                                             style="width:#{productoBean.anchoBarraStock(p)}%;"/>
+                                                    </div>
+                                                    <span class="stock-meter__txt #{inventarioBean.esStockCritico(p) ? 'stock-critico' : 'stock-ok'}">
+                                                        <h:outputText value="#{p.stock}"/>
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <h:panelGroup rendered="#{inventarioBean.esStockCritico(p)}">
+                                                    <span class="proveedor-badge proveedor-badge--inactivo">⚠ Crítico</span>
+                                                </h:panelGroup>
+                                                <h:panelGroup rendered="#{not inventarioBean.esStockCritico(p)}">
+                                                    <span class="proveedor-badge proveedor-badge--activo">✓ OK</span>
+                                                </h:panelGroup>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </section>
+
+        </h:form>
+        </div>
+    </div>
+</div>
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+<script>
+//<![CDATA[
+function filtrarStockTabla() {
+    var input = document.getElementById('filtroStock');
+    if (!input) return;
+    var filtro = input.value.toLowerCase().trim();
+    var rows = document.querySelectorAll('.data-table tbody tr');
+    rows.forEach(function(row) {
+        var nombre = row.querySelector('.cell-product__name');
+        if (!nombre) return;
+        row.style.display = (!filtro || nombre.textContent.toLowerCase().indexOf(filtro) >= 0) ? '' : 'none';
+    });
+}
+//]]>
+</script>
+</h:body>
+</f:view>
+</html>

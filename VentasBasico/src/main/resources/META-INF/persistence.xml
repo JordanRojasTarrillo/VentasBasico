@@ -30,6 +30,22 @@
             com.pe.senati.ventasbasico.model.DetalleVenta
         </class>
 
+        <class>
+            com.pe.senati.ventasbasico.model.Proveedor
+        </class>
+
+        <class>
+            com.pe.senati.ventasbasico.model.Compra
+        </class>
+
+        <class>
+            com.pe.senati.ventasbasico.model.DetalleCompra
+        </class>
+
+        <class>
+            com.pe.senati.ventasbasico.model.AjusteSalida
+        </class>
+
         <properties>
 
             <property name="jakarta.persistence.jdbc.driver"

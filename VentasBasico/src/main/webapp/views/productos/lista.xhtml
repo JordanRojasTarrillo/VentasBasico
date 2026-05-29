@@ -34,28 +34,9 @@
 
     <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
 
-    <aside class="dash-sidebar" id="dashSidebar" aria-label="Menú principal">
-        <div class="dash-sidebar__brand">
-            <span class="dash-sidebar__mark">VB</span>
-            <div>
-                <div class="dash-sidebar__title">VentasBasico</div>
-                <div class="dash-sidebar__tag">Panel</div>
-            </div>
-        </div>
-        <div class="dash-nav-stack">
-            <nav class="dash-nav">
-                <div class="dash-nav__label">Menú</div>
-                <a class="dash-nav__link dash-nav__link--active" href="lista.xhtml">Inventario</a>
-                <a class="dash-nav__link" href="compras.xhtml">Compras</a>
-                <a class="dash-nav__link" href="ventas.xhtml">Ventas</a>
-                <a class="dash-nav__link" href="pos.xhtml">🛒 Punto de Venta</a>
-                <a class="dash-nav__link" href="reporte.xhtml">📊 Reporte Diario</a>
-            </nav>
-        </div>
-        <div class="dash-sidebar__foot">
-            <small>SENATI · MVC + JPA</small>
-        </div>
-    </aside>
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="productos"/>
+    </ui:include>
 
     <div class="dash-body">
 
@@ -252,7 +233,13 @@
                                                 <div class="row-actions row-actions--icons">
                                                     <h:commandButton value="&#128065;" action="#{productoBean.abrirModalVer(p)}" styleClass="act-btn act-btn--view" title="Ver"/>
                                                     <h:commandButton value="&#9998;" action="#{productoBean.abrirModalEdicion(p)}" styleClass="act-btn act-btn--edit" title="Editar"/>
-                                                    <button type="button" class="act-btn act-btn--del" title="Eliminar" onclick="confirmarEliminar(#{p.id}); return false;"><span class="act-btn__glyph" aria-hidden="true">&#128465;</span></button>
+                                                    <h:commandButton value="&#128465;" title="Eliminar"
+                                                                     action="#{productoBean.eliminar(p.id)}"
+                                                                     immediate="true"
+                                                                     process="@this"
+                                                                     update="inventarioResult msgsGlobal"
+                                                                     styleClass="act-btn act-btn--del"
+                                                                     onclick="return confirm('¿Eliminar este producto?');"/>
                                                 </div>
                                             </td>
                                         </tr>
@@ -265,7 +252,10 @@
 
                 </div><!-- /.catalog-layout -->
 
-                <h:panelGroup layout="block" id="modalProductoCapa" styleClass="vb-modal-layer #{productoBean.modalProductoAbierto ? 'vb-modal--visible' : 'vb-modal--hidden'}">
+                <!-- Importante: rendered evita que JSF valide campos del modal cuando está cerrado -->
+                <h:panelGroup layout="block" id="modalProductoCapa"
+                              rendered="#{productoBean.modalProductoAbierto}"
+                              styleClass="vb-modal-layer vb-modal--visible">
                     <div class="vb-modal__backdrop" title="Cerrar" onclick="document.getElementById('btnCerrarModal').click();">
                         <span class="vb-modal__backdrop-hit"/>
                     </div>
@@ -295,13 +285,23 @@
                                     <h:inputText id="modCodigo" value="#{productoBean.producto.codigoBarras}"
                                                  styleClass="input"
                                                  readonly="#{productoBean.modalSoloLectura}"
-                                                 pt:placeholder="Ej: 7501234567890"/>
+                                                 pt:placeholder="Ej: 7501234567890"
+                                                 pt:inputmode="numeric">
+                                        <!-- Vacío permitido; si se llena: letras/números/espacios (sin símbolos) -->
+                                        <f:validateRegex pattern="^([A-Za-z0-9 ]{2,50})?$"
+                                                         message="El código solo puede tener letras, números y espacios (2 a 50 caracteres)."/>
+                                    </h:inputText>
+                                    <h:message for="modCodigo" styleClass="field-msg field-msg--err"/>
                                 </div>
                                 <div class="grid-form__field">
                                     <h:outputLabel for="modNombre" value="Nombre"/>
                                     <h:inputText id="modNombre" value="#{productoBean.producto.nombre}"
                                                  styleClass="input"
-                                                 readonly="#{productoBean.modalSoloLectura}"/>
+                                                 readonly="#{productoBean.modalSoloLectura}"
+                                                 required="true"
+                                                 requiredMessage="El nombre es obligatorio.">
+                                        <f:validateLength minimum="2" maximum="100"/>
+                                    </h:inputText>
                                     <h:message for="modNombre" styleClass="field-msg field-msg--err"/>
                                 </div>
                                 <div class="grid-form__field">
@@ -309,20 +309,44 @@
                                     <h:inputText id="modPrecioCosto" value="#{productoBean.producto.precioCosto}"
                                                  styleClass="input"
                                                  readonly="#{productoBean.modalSoloLectura}"
-                                                 pt:placeholder="0.00"/>
+                                                 pt:placeholder="0.00"
+                                                 pt:inputmode="decimal">
+                                        <f:convertNumber maxFractionDigits="2" locale="en_US"/>
+                                        <f:validateDoubleRange minimum="0.0"
+                                                               message="El precio costo no puede ser negativo."/>
+                                    </h:inputText>
+                                    <h:message for="modPrecioCosto" styleClass="field-msg field-msg--err"/>
                                 </div>
                                 <div class="grid-form__field">
                                     <h:outputLabel for="modPrecio" value="Precio venta (S/)"/>
                                     <h:inputText id="modPrecio" value="#{productoBean.producto.precio}"
                                                  styleClass="input"
-                                                 readonly="#{productoBean.modalSoloLectura}"/>
+                                                 readonly="#{productoBean.modalSoloLectura}"
+                                                 required="true"
+                                                 requiredMessage="El precio de venta es obligatorio."
+                                                 pt:inputmode="decimal"
+                                                 converterMessage="Ingrese un número válido.">
+                                        <f:convertNumber maxFractionDigits="2" locale="en_US"/>
+                                        <f:validateDoubleRange minimum="0.01"
+                                                               message="El precio de venta debe ser mayor a 0."/>
+                                    </h:inputText>
                                     <h:message for="modPrecio" styleClass="field-msg field-msg--err"/>
                                 </div>
                                 <div class="grid-form__field">
                                     <h:outputLabel for="modStock" value="Stock (unidades)"/>
                                     <h:inputText id="modStock" value="#{productoBean.producto.stock}"
                                                  styleClass="input"
-                                                 readonly="#{productoBean.modalSoloLectura}"/>
+                                                 readonly="#{productoBean.modalSoloLectura}"
+                                                 required="true"
+                                                 requiredMessage="El stock es obligatorio."
+                                                 pt:inputmode="numeric"
+                                                 pt:type="number"
+                                                 pt:min="0"
+                                                 converterMessage="Ingrese un número entero válido.">
+                                        <f:convertNumber integerOnly="true"/>
+                                        <f:validateLongRange minimum="0"
+                                                             message="El stock no puede ser negativo."/>
+                                    </h:inputText>
                                     <h:message for="modStock" styleClass="field-msg field-msg--err"/>
                                 </div>
                                 <div class="grid-form__field">
@@ -375,37 +399,6 @@
 
 <script>
 //<![CDATA[
-(function () {
-    var root = document.getElementById('dashRoot');
-    var sidebar = document.getElementById('dashSidebar');
-    var burger = document.getElementById('dashBurger');
-    var scrim = document.getElementById('dashScrim');
-    if (root && sidebar && burger) {
-        function setOpen(open) {
-            root.classList.toggle('dash--sidebar-open', open);
-            sidebar.classList.toggle('is-open', open);
-            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (scrim) {
-                scrim.classList.toggle('dash-scrim--visible', open);
-                if (open) {
-                    scrim.removeAttribute('hidden');
-                } else {
-                    scrim.setAttribute('hidden', 'hidden');
-                }
-            }
-        }
-        burger.addEventListener('click', function () {
-            setOpen(!root.classList.contains('dash--sidebar-open'));
-        });
-        if (scrim) {
-            scrim.addEventListener('click', function () {
-                setOpen(false);
-            });
-        }
-    }
-
-})();
-
 function filtrarTabla() {
     var input = document.getElementById('filtroTexto');
     if (!input) return;
@@ -494,59 +487,11 @@ function vbSubirImagenProducto() {
             }
         });
 }
-
-(function () {
-    var t = '#{requestScope.toastType}';
-    var m = '#{requestScope.toastMessage}';
-    if (t && m && typeof Swal !== 'undefined') {
-        Swal.fire({
-            icon: t,
-            title: m,
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 3000,
-            timerProgressBar: true,
-            didOpen: function (toast) {
-                toast.addEventListener('mouseenter', Swal.stopTimer);
-                toast.addEventListener('mouseleave', Swal.resumeTimer);
-            }
-        });
-    }
-})();
-
-(function () {
-    var root = document.documentElement;
-    var storageKey = 'ventasbasico.theme';
-
-    function applyTheme(mode) {
-        var dark = mode === 'dark';
-        root.setAttribute('data-theme', dark ? 'dark' : 'light');
-        var btn = document.getElementById('themeToggle');
-        if (btn) {
-            btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
-        }
-        try {
-            localStorage.setItem(storageKey, dark ? 'dark' : 'light');
-        } catch (e) { /* ignore */ }
-    }
-
-    var initial = 'light';
-    try {
-        initial = localStorage.getItem(storageKey) || 'light';
-    } catch (e) { /* ignore */ }
-    applyTheme(initial === 'dark' ? 'dark' : 'light');
-
-    var themeToggle = document.getElementById('themeToggle');
-    if (themeToggle) {
-        themeToggle.addEventListener('click', function () {
-            var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            applyTheme(next);
-        });
-    }
-})();
 //]]>
 </script>
+
+<!-- Scripts comunes: burger sidebar, tema, vbToggleModulo, toast -->
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
 
 </h:body>
 

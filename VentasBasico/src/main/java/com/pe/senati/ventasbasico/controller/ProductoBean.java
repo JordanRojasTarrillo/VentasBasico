@@ -63,6 +63,11 @@ public class ProductoBean implements Serializable {
             return;
         }
         if (!fc.isPostback()) {
+            // Al entrar por navegación (GET), asegúrate de no dejar overlays/modales abiertos
+            // que bloqueen clicks e inputs.
+            modalProductoAbierto = false;
+            modalSoloLectura = false;
+            modoEdicion = false;
             listarProductos();
         }
     }
@@ -226,21 +231,31 @@ public class ProductoBean implements Serializable {
         FacesContext fc = FacesContext.getCurrentInstance();
         if (modalSoloLectura) return;
 
-        if (producto.getNombre() == null || producto.getNombre().isBlank()) {
-            fc.addMessage("modNombre", new FacesMessage(FacesMessage.SEVERITY_ERROR, "Nombre requerido", "Ingrese el nombre."));
+        // Nota: la mayor parte de validación se hace en la vista (required + validators).
+        // Aun así, dejamos validaciones defensivas para evitar inconsistencias.
+        if (producto.getPrecio() != null && producto.getPrecio() < 0) {
+            fc.addMessage("modPrecio", new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "Precio inválido", "El precio no puede ser negativo."));
             return;
         }
-        if (producto.getPrecio() == null) {
-            fc.addMessage("modPrecio", new FacesMessage(FacesMessage.SEVERITY_ERROR, "Precio requerido", "Ingrese el precio."));
+        if (producto.getPrecioCosto() != null && producto.getPrecioCosto() < 0) {
+            fc.addMessage("modPrecioCosto", new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "Precio costo inválido", "El precio costo no puede ser negativo."));
             return;
         }
-        if (producto.getStock() == null) {
-            fc.addMessage("modStock", new FacesMessage(FacesMessage.SEVERITY_ERROR, "Stock requerido", "Ingrese el stock."));
+        if (producto.getStock() != null && producto.getStock() < 0) {
+            fc.addMessage("modStock", new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "Stock inválido", "El stock no puede ser negativo."));
             return;
         }
 
         try {
-            if (modoEdicion) {
+            if (producto.getActivo() == null) {
+                producto.setActivo(true);
+            }
+            // Si llega con ID, actualizar aunque el flag modoEdicion se haya perdido por postback.
+            boolean actualizar = modoEdicion || producto.getId() != null;
+            if (actualizar) {
                 dao.actualizar(producto);
                 enviarToast("success", "Producto actualizado correctamente");
             } else {
@@ -278,6 +293,24 @@ public class ProductoBean implements Serializable {
         } catch (RuntimeException ex) {
             fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
                     "Eliminar", "No se pudo eliminar el producto."));
+        }
+    }
+
+    /** Eliminar directo desde la tabla (sin JS hidden fields). */
+    public void eliminar(Integer id) {
+        if (id == null) return;
+        FacesContext fc = FacesContext.getCurrentInstance();
+        try {
+            dao.eliminarPorId(id);
+            // Nota: si el producto tenía movimientos, el DAO hace baja lógica (activo=false)
+            // y aun así se "quita del catálogo".
+            enviarToast("success", "Producto eliminado del catálogo");
+            listarProductos();
+        } catch (Exception ex) {
+            if (fc != null) {
+                fc.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                        "Eliminar", ex.getMessage() != null ? ex.getMessage() : "No se pudo eliminar el producto."));
+            }
         }
     }
 

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core">
+<!--
+  Topbar reutilizable.
+  Parámetros:
+    pageTitle   — título principal (ej: "Dashboard")
+    pageHint    — subtítulo (ej: "Vista general del negocio")
+-->
+<ui:composition>
+<header class="dash-topbar">
+    <div class="dash-topbar__left">
+        <button type="button" class="dash-burger" id="dashBurger"
+                aria-label="Abrir o cerrar menú"
+                aria-controls="dashSidebar" aria-expanded="false">
+            <span class="dash-burger__bar" aria-hidden="true"/>
+            <span class="dash-burger__bar" aria-hidden="true"/>
+            <span class="dash-burger__bar" aria-hidden="true"/>
+        </button>
+        <div class="dash-topbar__titles">
+            <h1 class="dash-topbar__title">#{pageTitle}</h1>
+            <p class="dash-topbar__hint">#{pageHint}</p>
+        </div>
+    </div>
+    <div class="dash-topbar__center" role="presentation">
+        <span class="dash-topbar__workspace">VentasBasico</span>
+    </div>
+    <div class="dash-topbar__right">
+        <button type="button" class="theme-toggle" id="themeToggle"
+                aria-pressed="false" aria-label="Cambiar modo claro u oscuro">
+            <span class="theme-toggle__track">
+                <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="currentColor" d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.8 1.42-1.42zm10.48 0l1.79-1.79 1.41 1.41-1.79 1.8-1.41-1.42zM12 4V1h-1v3h1zm0 19v-3h-1v3h1zm8-10h3v-1h-3v1zM1 13h3v-1H1v1zm16.24 6.16l1.8 1.79 1.41-1.41-1.79-1.8-1.42 1.42zM6.76 19.16l-1.8 1.79-1.41-1.41 1.79-1.8 1.42 1.42zM12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>
+                    </svg>
+                </span>
+                <span class="theme-toggle__knob"/>
+                <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="16" height="16">
+                        <path fill="currentColor" d="M21 14.5A7.5 7.5 0 0 1 9.5 3a7.45 7.45 0 0 1 2.7 5.7 7.5 7.5 0 0 0 8.8 5.8z"/>
+                    </svg>
+                </span>
+            </span>
+        </button>
+        <div class="dash-user">
+            <span class="dash-user__avatar" aria-hidden="true">
+                <h:outputText value="#{sesionVista.letraUsuario}"/>
+            </span>
+            <div class="dash-user__meta">
+                <span class="dash-user__name">
+                    <h:outputText value="#{sessionScope['authUsername']}"/>
+                </span>
+                <span class="dash-user__role">Usuario</span>
+            </div>
+        </div>
+        <h:form styleClass="dash-logout">
+            <h:commandButton value="Salir" action="#{loginController.logout}"
+                             styleClass="btn-outline--compact"/>
+        </h:form>
+    </div>
+</header>
+</ui:composition>
+</html>

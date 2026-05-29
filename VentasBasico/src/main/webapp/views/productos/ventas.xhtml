@@ -29,29 +29,9 @@
 <div class="dash" id="dashRoot">
     <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
 
-    <!-- Sidebar -->
-    <aside class="dash-sidebar" id="dashSidebar" aria-label="Menú principal">
-        <div class="dash-sidebar__brand">
-            <span class="dash-sidebar__mark">VB</span>
-            <div>
-                <div class="dash-sidebar__title">VentasBasico</div>
-                <div class="dash-sidebar__tag">Panel</div>
-            </div>
-        </div>
-        <div class="dash-nav-stack">
-            <nav class="dash-nav">
-                <div class="dash-nav__label">Menú</div>
-                <a class="dash-nav__link" href="lista.xhtml">Inventario</a>
-                <a class="dash-nav__link" href="compras.xhtml">Compras</a>
-                <a class="dash-nav__link dash-nav__link--active" href="ventas.xhtml">Ventas</a>
-                <a class="dash-nav__link" href="pos.xhtml">🛒 Punto de Venta</a>
-                <a class="dash-nav__link" href="reporte.xhtml">📊 Reporte Diario</a>
-            </nav>
-        </div>
-        <div class="dash-sidebar__foot">
-            <small>SENATI · MVC + JPA</small>
-        </div>
-    </aside>
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="venta-historial"/>
+    </ui:include>
 
     <div class="dash-body">
 
@@ -239,82 +219,8 @@
     </div><!-- /.dash-body -->
 </div><!-- /.dash -->
 
-<script>
-//<![CDATA[
-(function () {
-    var root = document.getElementById('dashRoot');
-    var sidebar = document.getElementById('dashSidebar');
-    var burger = document.getElementById('dashBurger');
-    var scrim = document.getElementById('dashScrim');
-    if (root && sidebar && burger) {
-        function setOpen(open) {
-            root.classList.toggle('dash--sidebar-open', open);
-            sidebar.classList.toggle('is-open', open);
-            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-            if (scrim) {
-                scrim.classList.toggle('dash-scrim--visible', open);
-                if (open) { scrim.removeAttribute('hidden'); }
-                else { scrim.setAttribute('hidden', 'hidden'); }
-            }
-        }
-        burger.addEventListener('click', function () {
-            setOpen(!root.classList.contains('dash--sidebar-open'));
-        });
-        if (scrim) {
-            scrim.addEventListener('click', function () { setOpen(false); });
-        }
-    }
-})();
-
-// Abrir boleta en nueva pestaña — llamado desde oncomplete de f:ajax
-function vbAbrirBoleta(elementId) {
-    var el = document.getElementById(elementId);
-    if (el) {
-        var url = (el.value || el.textContent || '').trim();
-        if (url && url.indexOf('/boleta.pdf') !== -1) {
-            window.open(url, '_blank', 'noopener,noreferrer');
-        }
-    }
-}
-
-(function () {
-    var t = '#{requestScope.toastType}';
-    var m = '#{requestScope.toastMessage}';
-    if (t && m && typeof Swal !== 'undefined') {
-        Swal.fire({
-            icon: t, title: m, toast: true, position: 'top-end',
-            showConfirmButton: false, timer: 3000, timerProgressBar: true,
-            didOpen: function (toast) {
-                toast.addEventListener('mouseenter', Swal.stopTimer);
-                toast.addEventListener('mouseleave', Swal.resumeTimer);
-            }
-        });
-    }
-})();
-
-(function () {
-    var root = document.documentElement;
-    var storageKey = 'ventasbasico.theme';
-    function applyTheme(mode) {
-        var dark = mode === 'dark';
-        root.setAttribute('data-theme', dark ? 'dark' : 'light');
-        var btn = document.getElementById('themeToggle');
-        if (btn) { btn.setAttribute('aria-pressed', dark ? 'true' : 'false'); }
-        try { localStorage.setItem(storageKey, dark ? 'dark' : 'light'); } catch (e) {}
-    }
-    var initial = 'light';
-    try { initial = localStorage.getItem(storageKey) || 'light'; } catch (e) {}
-    applyTheme(initial === 'dark' ? 'dark' : 'light');
-    var themeToggle = document.getElementById('themeToggle');
-    if (themeToggle) {
-        themeToggle.addEventListener('click', function () {
-            var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            applyTheme(next);
-        });
-    }
-})();
-//]]>
-</script>
+<!-- Scripts comunes: burger sidebar, tema, vbToggleModulo, toast -->
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
 
 </h:body>
 </f:view>

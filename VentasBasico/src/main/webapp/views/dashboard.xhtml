@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Dashboard · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="dashboard"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Dashboard"/>
+            <ui:param name="pageHint"  value="Vista general del negocio — datos del día de hoy."/>
+        </ui:include>
+
+        <div class="dash-content">
+
+            <!-- KPI Cards -->
+            <div class="kpi-dash-grid">
+
+                <div class="kpi-dash-card">
+                    <div class="kpi-dash-card__body">
+                        <div class="kpi-dash-card__icon kpi-dash-card__icon--green">💰</div>
+                        <div>
+                            <div class="kpi-dash-card__label">Ventas del día</div>
+                            <div class="kpi-dash-card__value">
+                                S/ <h:outputText value="#{dashboardBean.totalVentasHoy}">
+                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                </h:outputText>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-dash-card__footer kpi-dash-card__footer--green">Total recaudado hoy</div>
+                </div>
+
+                <div class="kpi-dash-card">
+                    <div class="kpi-dash-card__body">
+                        <div class="kpi-dash-card__icon kpi-dash-card__icon--blue">🧾</div>
+                        <div>
+                            <div class="kpi-dash-card__label">Transacciones</div>
+                            <div class="kpi-dash-card__value">
+                                <h:outputText value="#{dashboardBean.transaccionesHoy}"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-dash-card__footer kpi-dash-card__footer--blue">Ventas registradas hoy</div>
+                </div>
+
+                <div class="kpi-dash-card">
+                    <div class="kpi-dash-card__body">
+                        <div class="kpi-dash-card__icon kpi-dash-card__icon--amber">⚠️</div>
+                        <div>
+                            <div class="kpi-dash-card__label">Stock crítico</div>
+                            <div class="kpi-dash-card__value">
+                                <h:outputText value="#{dashboardBean.productosStockCritico}"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-dash-card__footer kpi-dash-card__footer--amber">Productos con menos de 5 uds.</div>
+                </div>
+
+                <div class="kpi-dash-card">
+                    <div class="kpi-dash-card__body">
+                        <div class="kpi-dash-card__icon kpi-dash-card__icon--red">📤</div>
+                        <div>
+                            <div class="kpi-dash-card__label">Ajustes de salida</div>
+                            <div class="kpi-dash-card__value">
+                                <h:outputText value="#{dashboardBean.ajustesHoy}"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-dash-card__footer kpi-dash-card__footer--red">Mermas / pérdidas hoy</div>
+                </div>
+
+            </div><!-- /.kpi-dash-grid -->
+
+            <!-- Accesos rápidos -->
+            <section class="panel panel--lift" aria-labelledby="tituloAccesos">
+                <div class="panel__head">
+                    <h2 id="tituloAccesos" class="panel__title">Accesos rápidos</h2>
+                </div>
+                <div class="dash-hero-grid">
+                    <a href="#{facesContext.externalContext.requestContextPath}/views/ventas/pos.xhtml"
+                       class="dash-hero-card dash-hero-card--primary" style="text-decoration:none; display:block;">
+                        <span class="dash-hero-card__label">Módulo Ventas</span>
+                        <span class="dash-hero-card__value">🖥️ Punto de Venta</span>
+                        <p class="dash-hero-card__text">Registra ventas rápidamente y genera boletas PDF.</p>
+                    </a>
+                    <a href="#{facesContext.externalContext.requestContextPath}/views/inventario/compras.xhtml"
+                       class="dash-hero-card" style="text-decoration:none; display:block;">
+                        <span class="dash-hero-card__label">Módulo Inventario</span>
+                        <span class="dash-hero-card__value">📥 Registrar Compra</span>
+                        <p class="dash-hero-card__text">Ingresa stock asociado a un proveedor.</p>
+                    </a>
+                    <a href="#{facesContext.externalContext.requestContextPath}/views/proveedores/directorio.xhtml"
+                       class="dash-hero-card" style="text-decoration:none; display:block;">
+                        <span class="dash-hero-card__label">Módulo Proveedores</span>
+                        <span class="dash-hero-card__value">🤝 Directorio</span>
+                        <p class="dash-hero-card__text">Gestiona el registro de proveedores.</p>
+                    </a>
+                    <a href="#{facesContext.externalContext.requestContextPath}/views/ventas/reporte.xhtml"
+                       class="dash-hero-card" style="text-decoration:none; display:block;">
+                        <span class="dash-hero-card__label">Módulo Ventas</span>
+                        <span class="dash-hero-card__value">🖨️ Reporte Diario</span>
+                        <p class="dash-hero-card__text">Cierre de caja e ingresos del día en PDF.</p>
+                    </a>
+                </div>
+            </section>
+
+        </div><!-- /.dash-content -->
+    </div><!-- /.dash-body -->
+</div><!-- /.dash -->
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+</h:body>
+</f:view>
+</html>

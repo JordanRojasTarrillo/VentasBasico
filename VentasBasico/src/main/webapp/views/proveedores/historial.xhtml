@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Historial de Compras por Proveedor · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="prov-historial"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Historial de Compras"/>
+            <ui:param name="pageHint"  value="Reporte de compras por proveedor y gasto acumulado."/>
+        </ui:include>
+
+        <div class="dash-content">
+        <h:form id="frmHistProv" prependId="false">
+
+            <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                        infoClass="msgs__item msgs__item--info"
+                        warnClass="msgs__item msgs__item--warn"
+                        errorClass="msgs__item msgs__item--err"/>
+
+            <!-- Filtros -->
+            <section class="panel panel--lift" aria-labelledby="tituloHistProv">
+                <div class="panel__head panel__head--row">
+                    <div>
+                        <h2 id="tituloHistProv" class="panel__title">📊 Historial de Compras por Proveedor</h2>
+                        <span class="panel__meta">Selecciona un proveedor y un rango de fechas.</span>
+                    </div>
+                </div>
+
+                <div class="grid-form" style="margin-bottom:1rem;">
+                    <div class="grid-form__field">
+                        <h:outputLabel for="selProvHist" value="Proveedor *"/>
+                        <h:selectOneMenu id="selProvHist"
+                                         value="#{proveedorBean.historialProveedorId}"
+                                         styleClass="input">
+                            <f:selectItem itemLabel="— Seleccione un proveedor —"
+                                          itemValue="#{null}" noSelectionOption="true"/>
+                            <f:selectItems value="#{proveedorBean.todosProveedores}" var="pv"
+                                           itemValue="#{pv.id}"
+                                           itemLabel="#{pv.razonSocial} (#{pv.ruc})"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="grid-form__field">
+                        <h:outputLabel for="histDesde" value="Desde"/>
+                        <h:inputText id="histDesde" value="#{proveedorBean.historialDesde}"
+                                     styleClass="input" pt:type="date"
+                                     converter="localDateConverter"
+                                     converterMessage="Fecha inválida (formato esperado: yyyy-mm-dd)."/>
+                    </div>
+                    <div class="grid-form__field">
+                        <h:outputLabel for="histHasta" value="Hasta"/>
+                        <h:inputText id="histHasta" value="#{proveedorBean.historialHasta}"
+                                     styleClass="input" pt:type="date"
+                                     converter="localDateConverter"
+                                     converterMessage="Fecha inválida (formato esperado: yyyy-mm-dd)."/>
+                    </div>
+                    <div class="grid-form__actions">
+                        <h:commandButton value="Consultar"
+                                         action="#{proveedorBean.consultarHistorial}"
+                                         styleClass="btn-primary"
+                                         process="@form"
+                                         update="panelHistProv msgsGlobal"/>
+                    </div>
+                </div>
+
+                <!-- Resultados -->
+                <h:panelGroup id="panelHistProv" layout="block">
+
+                    <!-- KPI gasto total -->
+                    <h:panelGroup layout="block"
+                                  rendered="#{proveedorBean.historialProveedorId != null}">
+                        <div style="display:flex; gap:14px; margin-bottom:1rem; flex-wrap:wrap;">
+                            <div class="kpi-dash-card" style="flex:1; min-width:200px;">
+                                <div class="kpi-dash-card__body">
+                                    <div class="kpi-dash-card__icon kpi-dash-card__icon--red">💸</div>
+                                    <div>
+                                        <div class="kpi-dash-card__label">Gasto total acumulado</div>
+                                        <div class="kpi-dash-card__value">
+                                            S/ <h:outputText value="#{proveedorBean.totalGastado}">
+                                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                            </h:outputText>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="kpi-dash-card__footer kpi-dash-card__footer--red">
+                                    <h:outputText value="#{proveedorBean.historialCompras.size()}"/> compras en el período
+                                </div>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+
+                    <!-- Sin compras -->
+                    <h:panelGroup layout="block"
+                                  rendered="#{proveedorBean.historialProveedorId != null and proveedorBean.historialVacio}">
+                        <div class="empty-state">
+                            <div class="empty-state__icon">📭</div>
+                            <p>Sin compras registradas para este proveedor en el período.</p>
+                        </div>
+                    </h:panelGroup>
+
+                    <!-- Tabla de compras -->
+                    <h:panelGroup layout="block" rendered="#{not empty proveedorBean.historialCompras}">
+                        <div class="table-wrap">
+                            <table class="data-table data-table--rounded">
+                                <thead class="data-table__head">
+                                    <tr>
+                                        <th scope="col">Compra #</th>
+                                        <th scope="col">Fecha</th>
+                                        <th scope="col">Productos</th>
+                                        <th class="col-price" scope="col">Total Costo</th>
+                                        <th scope="col">Observación</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{proveedorBean.historialCompras}" var="c" varStatus="st">
+                                        <tr class="data-table__row #{st.index mod 2 eq 1 ? 'data-table__row--alt' : ''}">
+                                            <td class="col-num">
+                                                <span class="kardex-entrada">#<h:outputText value="#{c.id}"/></span>
+                                            </td>
+                                            <td>
+                                                <h:outputText value="#{c.fechaHora}">
+                                                    <f:converter converterId="localDateTimeConverter"/>
+                                                </h:outputText>
+                                            </td>
+                                            <td>
+                                                <ui:repeat value="#{c.detalles}" var="d" varStatus="ds">
+                                                    <h:outputText value="#{d.producto.nombre} x#{d.cantidad}"/>
+                                                    <h:outputText value=", " rendered="#{not ds.last}"/>
+                                                </ui:repeat>
+                                            </td>
+                                            <td class="col-price">
+                                                <strong style="color:#7f1221;">
+                                                    S/ <h:outputText value="#{c.totalCosto}">
+                                                        <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                    </h:outputText>
+                                                </strong>
+                                            </td>
+                                            <td>
+                                                <small>
+                                                    <h:outputText value="#{c.observacion != null ? c.observacion : '—'}"/>
+                                                </small>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:panelGroup>
+
+                </h:panelGroup>
+            </section>
+
+        </h:form>
+        </div>
+    </div>
+</div>
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+</h:body>
+</f:view>
+</html>

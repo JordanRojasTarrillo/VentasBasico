@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Punto de Venta · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .pos-layout { display:grid; grid-template-columns:1fr 380px; gap:1.25rem; align-items:start; }
+        @media(max-width:900px){ .pos-layout{ grid-template-columns:1fr; } }
+        .pos-search { display:flex; gap:.5rem; margin-bottom:1rem; }
+        .pos-search .input { flex:1; font-size:1.05rem; }
+        .pos-products { max-height:340px; overflow-y:auto; }
+        .cart-panel { position:sticky; top:1rem; }
+        .cart-total { font-size:2.2rem; font-weight:700; color:#7f1221; text-align:center; padding:.5rem 0 1rem; }
+        .cart-total small { font-size:.9rem; font-weight:400; color:#6b7280; display:block; }
+        .cart-table { width:100%; border-collapse:collapse; font-size:.88rem; }
+        .cart-table th { text-align:left; padding:.35rem .5rem; color:#6b7280; font-weight:600; border-bottom:1px solid #f0c9d1; }
+        .cart-table td { padding:.4rem .5rem; border-bottom:1px solid #f6dde1; vertical-align:middle; }
+        .qty-ctrl { display:flex; align-items:center; gap:.25rem; }
+        .qty-btn { width:26px; height:26px; border:1px solid #f0c9d1; background:#fff; border-radius:6px; cursor:pointer; font-size:1rem; display:flex; align-items:center; justify-content:center; }
+        .qty-btn:hover { background:#fff5f6; }
+        .qty-num { min-width:28px; text-align:center; font-weight:600; }
+        .del-btn { background:none; border:none; cursor:pointer; color:#ef4444; font-size:1.1rem; padding:2px 6px; border-radius:4px; }
+        .del-btn:hover { background:#fee2e2; }
+        .cart-empty { text-align:center; color:#9ca3af; padding:2rem 0; font-size:.95rem; }
+        .add-btn { padding:.3rem .7rem; font-size:.82rem; }
+    </style>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="venta-pos"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Punto de Venta"/>
+            <ui:param name="pageHint"  value="Busca productos, arma el carrito y finaliza la venta."/>
+        </ui:include>
+
+        <div class="dash-content">
+        <h:form id="frmPos" prependId="false">
+
+            <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                        infoClass="msgs__item msgs__item--info"
+                        warnClass="msgs__item msgs__item--warn"
+                        errorClass="msgs__item msgs__item--err"/>
+
+            <div class="pos-layout">
+
+                <!-- Panel izquierdo: catálogo -->
+                <section class="panel panel--lift" aria-labelledby="tituloCatalogoPOS">
+                    <div class="panel__head">
+                        <h2 id="tituloCatalogoPOS" class="panel__title">Catálogo</h2>
+                        <span class="panel__meta">Busca por nombre o escanea código de barras</span>
+                    </div>
+                    <div class="pos-search">
+                        <h:inputText id="campoBusqueda" value="#{posBean.busqueda}"
+                                     styleClass="input"
+                                     pt:placeholder="Nombre o código de barras…"
+                                     pt:autofocus="true">
+                            <f:ajax event="keyup" execute="@this" render="tablaProductosPOS"
+                                    listener="#{posBean.buscar}" delay="300"/>
+                        </h:inputText>
+                        <h:commandButton value="Buscar" action="#{posBean.buscar}"
+                                         styleClass="btn-secondary" update="tablaProductosPOS"/>
+                    </div>
+
+                    <h:panelGroup id="tablaProductosPOS" layout="block" styleClass="pos-products">
+                        <h:panelGroup layout="block" rendered="#{empty posBean.resultadosBusqueda}">
+                            <p class="cart-empty">No se encontraron productos.</p>
+                        </h:panelGroup>
+                        <h:panelGroup layout="block" rendered="#{not empty posBean.resultadosBusqueda}">
+                            <table class="data-table data-table--rounded">
+                                <thead class="data-table__head">
+                                    <tr>
+                                        <th scope="col">Producto</th>
+                                        <th scope="col">Código</th>
+                                        <th class="col-price" scope="col">Precio</th>
+                                        <th class="col-stock" scope="col">Stock</th>
+                                        <th scope="col"><span class="vh">Agregar</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{posBean.resultadosBusqueda}" var="p">
+                                        <tr class="data-table__row">
+                                            <td><span class="cell-product__name"><h:outputText value="#{p.nombre}"/></span></td>
+                                            <td><small><h:outputText value="#{p.codigoBarras != null ? p.codigoBarras : '—'}"/></small></td>
+                                            <td class="col-price">
+                                                S/ <h:outputText value="#{p.precio}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                            <td class="col-stock">
+                                                <span class="#{p.stock != null and p.stock lt 5 ? 'stock-critico' : 'stock-ok'}">
+                                                    <h:outputText value="#{p.stock}"/>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <h:commandButton value="+ Agregar"
+                                                                 styleClass="btn-primary add-btn"
+                                                                 action="#{posBean.agregarProducto(p)}"
+                                                                 process="@this"
+                                                                 update="carritoPanel msgsGlobal"
+                                                                 rendered="#{p.stock != null and p.stock gt 0}"/>
+                                                <h:outputText value="Sin stock" styleClass="stock-critico"
+                                                              rendered="#{p.stock == null or p.stock le 0}"/>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </section>
+
+                <!-- Panel derecho: carrito -->
+                <aside class="panel panel--lift cart-panel" aria-label="Carrito de venta">
+                    <h:panelGroup id="carritoPanel" layout="block">
+                        <div class="panel__head">
+                            <h2 class="panel__title">Carrito</h2>
+                            <span class="panel__meta">
+                                <h:outputText value="#{posBean.cantidadItems}"/> ítem(s)
+                            </span>
+                        </div>
+
+                        <div class="cart-total">
+                            <small>Total a cobrar</small>
+                            S/ <h:outputText value="#{posBean.totalCarrito}">
+                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                            </h:outputText>
+                        </div>
+
+                        <h:panelGroup layout="block" rendered="#{empty posBean.carrito}">
+                            <p class="cart-empty">🛒 El carrito está vacío.<br/>Agrega productos desde el catálogo.</p>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" rendered="#{not empty posBean.carrito}">
+                            <table class="cart-table">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Cant.</th>
+                                        <th>Subtotal</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{posBean.carrito}" var="item" varStatus="st">
+                                        <tr>
+                                            <td><h:outputText value="#{item.nombreProducto}"/></td>
+                                            <td>
+                                                <div class="qty-ctrl">
+                                                    <h:commandButton value="−" styleClass="qty-btn"
+                                                                     action="#{posBean.decrementar(st.index)}"
+                                                                     process="@this"
+                                                                     update="carritoPanel msgsGlobal"/>
+                                                    <span class="qty-num"><h:outputText value="#{item.cantidad}"/></span>
+                                                    <h:commandButton value="+" styleClass="qty-btn"
+                                                                     action="#{posBean.incrementar(st.index)}"
+                                                                     process="@this"
+                                                                     update="carritoPanel msgsGlobal"/>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                S/ <h:outputText value="#{item.subtotal}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                            <td>
+                                                <h:commandButton value="🗑" styleClass="del-btn"
+                                                                 title="Quitar"
+                                                                 action="#{posBean.quitarItem(st.index)}"
+                                                                 process="@this"
+                                                                 update="carritoPanel msgsGlobal"/>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </h:panelGroup>
+
+                        <!-- Cliente y botones -->
+                        <div style="margin-top:1rem;">
+                            <h:outputLabel for="clienteNombrePos" value="Cliente (opcional)"/>
+                            <h:inputText id="clienteNombrePos"
+                                         value="#{posBean.clienteNombre}"
+                                         styleClass="input"
+                                         style="margin-top:.35rem; margin-bottom:.75rem;"
+                                         pt:placeholder="Consumidor final"/>
+                        </div>
+
+                        <div style="display:flex; gap:.5rem; flex-direction:column;">
+                            <h:commandButton value="✅ Finalizar Venta"
+                                             action="#{posBean.finalizarVenta}"
+                                             styleClass="btn-primary"
+                                             style="font-size:1rem; padding:.7rem;"
+                                             process="@form"
+                                             rendered="#{not empty posBean.carrito}"/>
+                            <h:commandButton value="🗑 Limpiar carrito"
+                                             action="#{posBean.limpiarCarrito}"
+                                             styleClass="btn-ghost"
+                                             process="@this"
+                                             rendered="#{not empty posBean.carrito}"
+                                             update="carritoPanel msgsGlobal"/>
+                        </div>
+                    </h:panelGroup>
+                </aside>
+
+            </div><!-- /.pos-layout -->
+        </h:form>
+        </div>
+    </div>
+</div>
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+</h:body>
+</f:view>
+</html>

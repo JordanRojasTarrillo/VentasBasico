@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Directorio de Proveedores · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <ui:include src="/WEB-INF/templates/sidebar.xhtml">
+        <ui:param name="vistaActual" value="prov-directorio"/>
+    </ui:include>
+
+    <div class="dash-body">
+        <ui:include src="/WEB-INF/templates/topbar.xhtml">
+            <ui:param name="pageTitle" value="Directorio de Proveedores"/>
+            <ui:param name="pageHint"  value="Gestiona el registro de proveedores (CRUD)."/>
+        </ui:include>
+
+        <div class="dash-content">
+        <h:form id="frmProveedores" prependId="false">
+
+            <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                        infoClass="msgs__item msgs__item--info"
+                        warnClass="msgs__item msgs__item--warn"
+                        errorClass="msgs__item msgs__item--err"/>
+
+            <section class="panel panel--lift" aria-labelledby="tituloDirectorio">
+                <div class="panel__head panel__head--row">
+                    <div>
+                        <h2 id="tituloDirectorio" class="panel__title">👥 Proveedores</h2>
+                        <span class="panel__meta">
+                            <h:outputText value="#{proveedorBean.listaProveedores.size()}"/> registros activos
+                        </span>
+                    </div>
+                    <h:commandButton value="+ Nuevo Proveedor"
+                                     action="#{proveedorBean.abrirModalNuevo}"
+                                     styleClass="btn-primary btn-primary--compact"
+                                     update="modalProveedorCapa msgsGlobal"/>
+                </div>
+
+                <!-- Buscador -->
+                <div class="toolbar__search" style="margin-bottom:1rem;">
+                    <h:inputText id="filtroProv" value="#{proveedorBean.filtroProveedor}"
+                                 styleClass="input input--search"
+                                 pt:placeholder="Buscar por razón social o RUC…"/>
+                    <h:commandButton value="Buscar" action="#{proveedorBean.buscar}"
+                                     styleClass="btn-secondary" update="tablaProveedores msgsGlobal"/>
+                    <h:commandButton value="Limpiar" action="#{proveedorBean.limpiarFiltro}"
+                                     immediate="true" styleClass="btn-ghost"
+                                     update="tablaProveedores msgsGlobal"/>
+                </div>
+
+                <!-- Tabla -->
+                <h:panelGroup id="tablaProveedores" layout="block">
+                    <h:panelGroup layout="block" rendered="#{empty proveedorBean.listaProveedores}">
+                        <div class="empty-state">
+                            <div class="empty-state__icon">🤝</div>
+                            <p>No hay proveedores registrados. Crea el primero.</p>
+                        </div>
+                    </h:panelGroup>
+
+                    <h:panelGroup layout="block" rendered="#{not empty proveedorBean.listaProveedores}">
+                        <div class="table-wrap">
+                            <table class="data-table data-table--rounded">
+                                <thead class="data-table__head">
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">RUC / DNI</th>
+                                        <th scope="col">Razón Social</th>
+                                        <th scope="col">Teléfono</th>
+                                        <th scope="col">Dirección</th>
+                                        <th scope="col">Estado</th>
+                                        <th scope="col"><span class="vh">Acciones</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{proveedorBean.listaProveedores}" var="pv" varStatus="st">
+                                        <tr class="data-table__row #{st.index mod 2 eq 1 ? 'data-table__row--alt' : ''}">
+                                            <td class="col-num"><h:outputText value="#{pv.id}"/></td>
+                                            <td><strong><h:outputText value="#{pv.ruc}"/></strong></td>
+                                            <td>
+                                                <span class="cell-product__name">
+                                                    <h:outputText value="#{pv.razonSocial}"/>
+                                                </span>
+                                            </td>
+                                            <td><h:outputText value="#{pv.telefono != null ? pv.telefono : '—'}"/></td>
+                                            <td><small><h:outputText value="#{pv.direccion != null ? pv.direccion : '—'}"/></small></td>
+                                            <td>
+                                                <span class="proveedor-badge #{pv.activo ? 'proveedor-badge--activo' : 'proveedor-badge--inactivo'}">
+                                                    <h:outputText value="#{pv.activo ? 'Activo' : 'Inactivo'}"/>
+                                                </span>
+                                            </td>
+                                            <td class="col-actions">
+                                                <div class="row-actions row-actions--icons">
+                                                    <h:commandButton value="✏" title="Editar"
+                                                                     action="#{proveedorBean.abrirModalEdicion(pv)}"
+                                                                     styleClass="act-btn act-btn--edit"
+                                                                     update="modalProveedorCapa msgsGlobal"/>
+                                                    <h:commandButton value="🗑" title="Desactivar"
+                                                                     action="#{proveedorBean.desactivar(pv.id)}"
+                                                                     styleClass="act-btn act-btn--del"
+                                                                     process="@this"
+                                                                     update="tablaProveedores msgsGlobal"
+                                                                     rendered="#{pv.activo}"
+                                                                     onclick="return confirm('¿Desactivar este proveedor?');"/>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </section>
+
+            <!-- Modal Proveedor (rendered evita validar cuando está cerrado) -->
+            <h:panelGroup layout="block" id="modalProveedorCapa"
+                          rendered="#{proveedorBean.modalAbierto}"
+                          styleClass="vb-modal-layer vb-modal--visible">
+                <div class="vb-modal__backdrop"
+                     onclick="document.getElementById('btnCerrarModalProv').click();">
+                    <span class="vb-modal__backdrop-hit"/>
+                </div>
+                <div class="vb-modal__dialog" role="dialog" aria-modal="true"
+                     aria-labelledby="modalProvTitulo">
+                    <div class="vb-modal__head">
+                        <div>
+                            <div class="vb-modal__eyebrow">Proveedores</div>
+                            <h2 id="modalProvTitulo" class="vb-modal__title">
+                                <h:outputText value="#{proveedorBean.modoEdicion ? 'Editar Proveedor' : 'Nuevo Proveedor'}"/>
+                            </h2>
+                        </div>
+                        <h:commandButton id="btnCerrarModalProv" value="×"
+                                         action="#{proveedorBean.cerrarModal}"
+                                         immediate="true" styleClass="vb-modal__x"
+                                         update="modalProveedorCapa"/>
+                    </div>
+                    <div class="vb-modal__body">
+                        <div class="grid-form">
+                            <div class="grid-form__field">
+                                <h:outputLabel for="modRuc" value="RUC / DNI *"/>
+                                <h:inputText id="modRuc" value="#{proveedorBean.proveedor.ruc}"
+                                             styleClass="input"
+                                             readonly="#{proveedorBean.modoEdicion}"
+                                             pt:placeholder="Ej: 20123456789"
+                                             pt:inputmode="numeric"
+                                             required="true"
+                                             requiredMessage="El RUC/DNI es obligatorio.">
+                                    <!-- Acepta DNI (8) o RUC (11). Evita escapes con \d usando [0-9]. -->
+                                    <f:validateRegex pattern="^([0-9]{8}|[0-9]{11})$"
+                                                     message="RUC/DNI inválido: debe tener 8 (DNI) o 11 (RUC) dígitos, solo números."/>
+                                </h:inputText>
+                                <h:message for="modRuc" styleClass="field-msg field-msg--err"/>
+                            </div>
+                            <div class="grid-form__field">
+                                <h:outputLabel for="modRazon" value="Razón Social *"/>
+                                <h:inputText id="modRazon" value="#{proveedorBean.proveedor.razonSocial}"
+                                             styleClass="input"
+                                             pt:placeholder="Ej: Distribuidora XYZ S.A.C."
+                                             required="true"
+                                             requiredMessage="La razón social es obligatoria.">
+                                    <f:validateLength minimum="2" maximum="120"/>
+                                </h:inputText>
+                                <h:message for="modRazon" styleClass="field-msg field-msg--err"/>
+                            </div>
+                            <div class="grid-form__field">
+                                <h:outputLabel for="modTel" value="Teléfono"/>
+                                <h:inputText id="modTel" value="#{proveedorBean.proveedor.telefono}"
+                                             styleClass="input"
+                                             pt:placeholder="Ej: 987654321"
+                                             pt:inputmode="numeric">
+                                    <!-- Vacío permitido; si se llena: más flexible (+, espacios, guiones, paréntesis). -->
+                                    <f:validateRegex pattern="^([0-9\\s()+-]{6,20})?$"
+                                                     message="Teléfono inválido: use 6 a 20 caracteres. Permitidos: números, espacios, +, - y paréntesis."/>
+                                </h:inputText>
+                                <h:message for="modTel" styleClass="field-msg field-msg--err"/>
+                            </div>
+                            <div class="grid-form__field">
+                                <h:outputLabel for="modDir" value="Dirección"/>
+                                <h:inputText id="modDir" value="#{proveedorBean.proveedor.direccion}"
+                                             styleClass="input"
+                                             pt:placeholder="Ej: Av. Industrial 123, Lima">
+                                    <f:validateLength maximum="160"/>
+                                </h:inputText>
+                                <h:message for="modDir" styleClass="field-msg field-msg--err"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="vb-modal__foot">
+                        <h:commandButton value="#{proveedorBean.modoEdicion ? 'Actualizar' : 'Guardar'}"
+                                         action="#{proveedorBean.guardar}"
+                                         styleClass="btn-primary"
+                                         process="@form"
+                                         update="tablaProveedores modalProveedorCapa msgsGlobal"/>
+                        <h:commandButton value="Cancelar"
+                                         action="#{proveedorBean.cerrarModal}"
+                                         immediate="true" styleClass="btn-ghost"
+                                         update="modalProveedorCapa"/>
+                    </div>
+                </div>
+            </h:panelGroup>
+
+        </h:form>
+        </div>
+    </div>
+</div>
+
+<ui:include src="/WEB-INF/templates/scripts.xhtml"/>
+</h:body>
+</f:view>
+</html>
