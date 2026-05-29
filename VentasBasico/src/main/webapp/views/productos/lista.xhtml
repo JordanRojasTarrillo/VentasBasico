@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Escritorio · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+</h:head>
+
+<h:body>
+
+<div class="dash" id="dashRoot">
+
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <aside class="dash-sidebar" id="dashSidebar" aria-label="Menú principal">
+        <div class="dash-sidebar__brand">
+            <span class="dash-sidebar__mark">VB</span>
+            <div>
+                <div class="dash-sidebar__title">VentasBasico</div>
+                <div class="dash-sidebar__tag">Panel</div>
+            </div>
+        </div>
+        <div class="dash-nav-stack">
+            <nav class="dash-nav">
+                <div class="dash-nav__label">Menú</div>
+                <a class="dash-nav__link dash-nav__link--active" href="lista.xhtml">Inventario</a>
+                <a class="dash-nav__link" href="compras.xhtml">Compras</a>
+                <a class="dash-nav__link" href="ventas.xhtml">Ventas</a>
+                <a class="dash-nav__link" href="pos.xhtml">🛒 Punto de Venta</a>
+                <a class="dash-nav__link" href="reporte.xhtml">📊 Reporte Diario</a>
+            </nav>
+        </div>
+        <div class="dash-sidebar__foot">
+            <small>SENATI · MVC + JPA</small>
+        </div>
+    </aside>
+
+    <div class="dash-body">
+
+        <header class="dash-topbar">
+            <div class="dash-topbar__left">
+                <button type="button" class="dash-burger" id="dashBurger" aria-label="Abrir o cerrar menú"
+                        aria-controls="dashSidebar" aria-expanded="false">
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                </button>
+                <div class="dash-topbar__titles">
+                    <h1 class="dash-topbar__title">Resumen de inventario</h1>
+                    <p class="dash-topbar__hint">Gestiona productos, precios y existencias en un solo lugar.</p>
+                </div>
+            </div>
+            <div class="dash-topbar__center" role="presentation">
+                <span class="dash-topbar__workspace">VentasBasico</span>
+            </div>
+            <div class="dash-topbar__right">
+                <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="Cambiar modo claro u oscuro">
+                    <span class="theme-toggle__track">
+                        <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path fill="currentColor" d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.8 1.42-1.42zm10.48 0l1.79-1.79 1.41 1.41-1.79 1.8-1.41-1.42zM12 4V1h-1v3h1zm0 19v-3h-1v3h1zm8-10h3v-1h-3v1zM1 13h3v-1H1v1zm16.24 6.16l1.8 1.79 1.41-1.41-1.79-1.8-1.42 1.42zM6.76 19.16l-1.8 1.79-1.41-1.41 1.79-1.8 1.42 1.42zM12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>
+                            </svg>
+                        </span>
+                        <span class="theme-toggle__knob"/>
+                        <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16">
+                                <path fill="currentColor" d="M21 14.5A7.5 7.5 0 0 1 9.5 3a7.45 7.45 0 0 1 2.7 5.7 7.5 7.5 0 0 0 8.8 5.8z"/>
+                            </svg>
+                        </span>
+                    </span>
+                </button>
+                <div class="dash-user">
+                    <span class="dash-user__avatar" aria-hidden="true">
+                        <h:outputText value="#{sesionVista.letraUsuario}"/>
+                    </span>
+                    <div class="dash-user__meta">
+                        <span class="dash-user__name">
+                            <h:outputText value="#{sessionScope['authUsername']}"/>
+                        </span>
+                        <span class="dash-user__role">Usuario</span>
+                    </div>
+                </div>
+                <h:form styleClass="dash-logout">
+                    <h:commandButton value="Salir" action="#{loginController.logout}"
+                                     styleClass="btn-outline--compact"/>
+                </h:form>
+            </div>
+        </header>
+
+        <div class="dash-content" id="contenido-principal">
+
+            <h:form id="frmMain" prependId="false" styleClass="dash-form">
+
+                <input type="hidden" id="vbAppCtx" value="#{facesContext.externalContext.requestContextPath}"/>
+
+                <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                            infoClass="msgs__item msgs__item--info"
+                            warnClass="msgs__item msgs__item--warn"
+                            errorClass="msgs__item msgs__item--err"/>
+
+                <div class="js-borrar-oculto" aria-hidden="true"
+                     style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">
+                    <input type="hidden" id="campoIdBorrar" name="campoIdBorrar" value=""/>
+                    <h:commandButton id="btnEjecutarBorrado" type="submit" immediate="true"
+                                     action="#{productoBean.eliminarPorId}"
+                                     value="Eliminar" style="display:none;"/>
+                    <h:commandButton id="btnCerrarModal" immediate="true"
+                                     action="#{productoBean.cerrarModalProducto}"
+                                     value="CerrarModal" style="display:none;"/>
+                </div>
+
+                <h:panelGroup id="seccion-escritorio" layout="block" styleClass="kpi-grid" aria-label="Indicadores">
+                    <article class="kpi kpi--teal kpi--clickable">
+                        <div class="kpi__inner">
+                            <div class="kpi__icon" aria-hidden="true">📦</div>
+                            <div class="kpi__body">
+                                <div class="kpi__label">Productos</div>
+                                <div class="kpi__value"><h:outputText value="#{productoBean.conteoProductos}"/></div>
+                            </div>
+                        </div>
+                        <div class="kpi__footer kpi__footer--teal"><span>Catálogo</span><span class="kpi__footer-arrow" aria-hidden="true">→</span></div>
+                    </article>
+                    <article class="kpi kpi--blue kpi--clickable">
+                        <div class="kpi__inner">
+                            <div class="kpi__icon" aria-hidden="true">📊</div>
+                            <div class="kpi__body">
+                                <div class="kpi__label">Stock total (uds.)</div>
+                                <div class="kpi__value"><h:outputText value="#{productoBean.sumaStock}"/></div>
+                            </div>
+                        </div>
+                        <div class="kpi__footer kpi__footer--blue"><span>Unidades</span><span class="kpi__footer-arrow" aria-hidden="true">→</span></div>
+                    </article>
+                    <article class="kpi kpi--violet kpi--clickable">
+                        <div class="kpi__inner">
+                            <div class="kpi__icon" aria-hidden="true">💰</div>
+                            <div class="kpi__body">
+                                <div class="kpi__label">Valor inventario</div>
+                                <div class="kpi__value">
+                                    <h:outputText value="#{productoBean.valorInventario}">
+                                        <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US" groupingUsed="true"/>
+                                    </h:outputText>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="kpi__footer kpi__footer--violet"><span>Inventario</span><span class="kpi__footer-arrow" aria-hidden="true">→</span></div>
+                    </article>
+                    <article class="kpi kpi--amber kpi--clickable">
+                        <div class="kpi__inner">
+                            <div class="kpi__icon" aria-hidden="true">⚠️</div>
+                            <div class="kpi__body">
+                                <div class="kpi__label">Stock &lt; 3 uds.</div>
+                                <div class="kpi__value"><h:outputText value="#{productoBean.productosStockBajo}"/></div>
+                            </div>
+                        </div>
+                        <div class="kpi__footer kpi__footer--amber"><span>Alertas</span><span class="kpi__footer-arrow" aria-hidden="true">→</span></div>
+                    </article>
+                </h:panelGroup>
+
+                <div class="catalog-layout">
+
+                    <section class="panel panel--lift" id="seccion-almacen" aria-labelledby="tituloLista">
+                        <div class="panel__head panel__head--row">
+                            <div>
+                                <h2 id="tituloLista" class="panel__title">Lista de productos</h2>
+                                <span class="panel__meta"><h:outputText value="#{productoBean.conteoProductos}"/> ítems</span>
+                            </div>
+                            <h:commandButton value="+ Nuevo" action="#{productoBean.abrirModalNuevo}" styleClass="btn-primary btn-primary--compact" title="Abrir formulario en ventana emergente"/>
+                        </div>
+                        <div class="toolbar__search">
+                            <label class="toolbar__label" for="filtroTexto">Buscar por nombre</label>
+                            <h:inputText id="filtroTexto" value="#{productoBean.filtroTexto}" styleClass="input input--search" pt:placeholder="Ej: arroz, leche…" onkeyup="filtrarTabla()"/>
+                            <h:commandButton value="Buscar" action="#{productoBean.buscar}" styleClass="btn-secondary"/>
+                            <h:commandButton value="Limpiar" action="#{productoBean.limpiarFiltro}" immediate="true" onclick="document.getElementById('filtroTexto').value=''; if(typeof filtrarTabla==='function')filtrarTabla();" styleClass="btn-ghost"/>
+                        </div>
+
+                        <h:panelGroup id="inventarioResult" layout="block">
+                            <h:panelGroup layout="block" styleClass="empty-hint" rendered="#{empty productoBean.listaProductos}">
+                                <p>No hay productos que coincidan con el filtro.</p>
+                            </h:panelGroup>
+                            <h:panelGroup layout="block" styleClass="table-wrap" rendered="#{not empty productoBean.listaProductos}">
+                                <table class="data-table data-table--rounded">
+                                    <thead class="data-table__head">
+                                    <tr>
+                                        <th class="col-num" scope="col">#</th>
+                                        <th class="col-avatar" scope="col">Imagen</th>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Código</th>
+                                        <th class="col-price" scope="col">Costo (S/)</th>
+                                        <th class="col-price" scope="col">Venta (S/)</th>
+                                        <th class="col-stock" scope="col">Stock</th>
+                                        <th class="col-actions" scope="col"><span class="vh">Acciones</span></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <ui:repeat value="#{productoBean.listaProductos}" var="p" varStatus="st">
+                                        <tr class="#{st.index mod 2 eq 1 ? 'data-table__row data-table__row--alt' : 'data-table__row'}">
+                                            <td class="col-num"><span class="cell-num"><h:outputText value="#{p.id}"/></span></td>
+                                            <td class="col-avatar">
+                                                <h:panelGroup rendered="#{productoBean.tieneImagen(p)}">
+                                                    <img src="#{productoBean.urlImagenProducto(p)}" alt="#{p.nombre}" class="cell-avatar__img" loading="lazy"
+                                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"/>
+                                                    <span class="cell-product__thumb cell-product__thumb--letter cell-product__thumb--tone-#{productoBean.tonoAvatarProducto(p)} cell-avatar__fallback" style="display:none" aria-hidden="true"><h:outputText value="#{productoBean.letraInicial(p)}"/></span>
+                                                </h:panelGroup>
+                                                <h:panelGroup rendered="#{not productoBean.tieneImagen(p)}">
+                                                    <span class="cell-product__thumb cell-product__thumb--letter cell-product__thumb--tone-#{productoBean.tonoAvatarProducto(p)}" aria-hidden="true"><h:outputText value="#{productoBean.letraInicial(p)}"/></span>
+                                                </h:panelGroup>
+                                            </td>
+                                            <td>
+                                                <span class="cell-product__name"><h:outputText value="#{p.nombre}"/></span>
+                                                <h:panelGroup rendered="#{p.stock != null and p.stock lt 3}">
+                                                    <span style="color:#ef4444; font-size:.75rem; font-weight:600; margin-left:.4rem;" title="Stock mínimo">⚠ Stock bajo</span>
+                                                </h:panelGroup>
+                                            </td>
+                                            <td><small><h:outputText value="#{p.codigoBarras != null ? p.codigoBarras : '—'}"/></small></td>
+                                            <td class="col-price">
+                                                <h:outputText value="#{p.precioCosto != null ? p.precioCosto : 0}" rendered="#{p.precioCosto != null}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US" groupingUsed="false"/>
+                                                </h:outputText>
+                                                <h:outputText value="—" rendered="#{p.precioCosto == null}"/>
+                                            </td>
+                                            <td class="col-price"><h:outputText value="#{p.precio}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US" groupingUsed="false"/></h:outputText></td>
+                                            <td class="col-stock">
+                                                <div class="stock-meter">
+                                                    <div class="stock-meter__track"><div class="stock-meter__bar" style="width: #{productoBean.anchoBarraStock(p)}%;"/></div>
+                                                    <span class="stock-meter__txt" style="#{p.stock != null and p.stock lt 3 ? 'color:#ef4444;font-weight:700;' : ''}"><h:outputText value="#{p.stock}"/></span>
+                                                </div>
+                                            </td>
+                                            <td class="col-actions">
+                                                <div class="row-actions row-actions--icons">
+                                                    <h:commandButton value="&#128065;" action="#{productoBean.abrirModalVer(p)}" styleClass="act-btn act-btn--view" title="Ver"/>
+                                                    <h:commandButton value="&#9998;" action="#{productoBean.abrirModalEdicion(p)}" styleClass="act-btn act-btn--edit" title="Editar"/>
+                                                    <button type="button" class="act-btn act-btn--del" title="Eliminar" onclick="confirmarEliminar(#{p.id}); return false;"><span class="act-btn__glyph" aria-hidden="true">&#128465;</span></button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                    </tbody>
+                                </table>
+                            </h:panelGroup>
+                        </h:panelGroup>
+                    </section>
+
+                </div><!-- /.catalog-layout -->
+
+                <h:panelGroup layout="block" id="modalProductoCapa" styleClass="vb-modal-layer #{productoBean.modalProductoAbierto ? 'vb-modal--visible' : 'vb-modal--hidden'}">
+                    <div class="vb-modal__backdrop" title="Cerrar" onclick="document.getElementById('btnCerrarModal').click();">
+                        <span class="vb-modal__backdrop-hit"/>
+                    </div>
+                    <div class="vb-modal__dialog" role="dialog" aria-modal="true"
+                         aria-labelledby="modalProductoTitulo">
+                        <div class="vb-modal__head">
+                            <div>
+                                <div class="vb-modal__eyebrow">Catálogo de productos</div>
+                                <h2 id="modalProductoTitulo" class="vb-modal__title">
+                                    <h:outputText value="#{productoBean.modalSoloLectura ? 'Detalle del producto' : (productoBean.modoEdicion ? 'Editar producto' : 'Nuevo producto')}"/>
+                                </h2>
+                            </div>
+                            <h:commandButton value="×" action="#{productoBean.cerrarModalProducto}" immediate="true"
+                                           styleClass="vb-modal__x" title="Cerrar"/>
+                        </div>
+                        <div class="vb-modal__body">
+                            <p class="vb-modal__hint">
+                                <h:outputText rendered="#{not productoBean.modalSoloLectura}"
+                                              value="Completa los datos y guarda."/>
+                                <h:outputText rendered="#{productoBean.modalSoloLectura}"
+                                              value="Vista de solo lectura."/>
+                            </p>
+                            <h:inputHidden id="vbModalProductId" value="#{productoBean.producto.id}"/>
+                            <div class="grid-form">
+                                <div class="grid-form__field">
+                                    <h:outputLabel for="modCodigo" value="Código de barras"/>
+                                    <h:inputText id="modCodigo" value="#{productoBean.producto.codigoBarras}"
+                                                 styleClass="input"
+                                                 readonly="#{productoBean.modalSoloLectura}"
+                                                 pt:placeholder="Ej: 7501234567890"/>
+                                </div>
+                                <div class="grid-form__field">
+                                    <h:outputLabel for="modNombre" value="Nombre"/>
+                                    <h:inputText id="modNombre" value="#{productoBean.producto.nombre}"
+                                                 styleClass="input"
+                                                 readonly="#{productoBean.modalSoloLectura}"/>
+                                    <h:message for="modNombre" styleClass="field-msg field-msg--err"/>
+                                </div>
+                                <div class="grid-form__field">
+                                    <h:outputLabel for="modPrecioCosto" value="Precio costo (S/)"/>
+                                    <h:inputText id="modPrecioCosto" value="#{productoBean.producto.precioCosto}"
+                                                 styleClass="input"
+                                                 readonly="#{productoBean.modalSoloLectura}"
+                                                 pt:placeholder="0.00"/>
+                                </div>
+                                <div class="grid-form__field">
+                                    <h:outputLabel for="modPrecio" value="Precio venta (S/)"/>
+                                    <h:inputText id="modPrecio" value="#{productoBean.producto.precio}"
+                                                 styleClass="input"
+                                                 readonly="#{productoBean.modalSoloLectura}"/>
+                                    <h:message for="modPrecio" styleClass="field-msg field-msg--err"/>
+                                </div>
+                                <div class="grid-form__field">
+                                    <h:outputLabel for="modStock" value="Stock (unidades)"/>
+                                    <h:inputText id="modStock" value="#{productoBean.producto.stock}"
+                                                 styleClass="input"
+                                                 readonly="#{productoBean.modalSoloLectura}"/>
+                                    <h:message for="modStock" styleClass="field-msg field-msg--err"/>
+                                </div>
+                                <div class="grid-form__field">
+                                    <h:outputLabel for="modImagen" value="URL imagen (opcional)"/>
+                                    <h:inputText id="modImagen" value="#{productoBean.producto.imagen}"
+                                                 styleClass="input" readonly="#{productoBean.modalSoloLectura}"
+                                                 pt:placeholder="Pega la URL de la imagen aquí"/>
+                                </div>
+                                <div class="grid-form__field">
+                                    <h:outputLabel value="Subir imagen (archivo)"/>
+                                    <div>
+                                        <h:panelGroup rendered="#{productoBean.modoEdicion and not empty productoBean.producto.id and not productoBean.modalSoloLectura}">
+                                            <input type="file" id="modalUploadFile" accept="image/*" class="input input--file"/>
+                                            <button type="button" class="btn-secondary" onclick="vbSubirImagenProducto(); return false;">Subir imagen</button>
+                                            <small class="field-hint">Se guarda en el servidor y actualiza la ruta.</small>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{productoBean.modalSoloLectura or empty productoBean.producto.id}">
+                                            <small class="field-hint">
+                                                <h:outputText rendered="#{productoBean.modalSoloLectura}" value="No disponible en vista de detalle."/>
+                                                <h:outputText rendered="#{not productoBean.modalSoloLectura and empty productoBean.producto.id}" value="Guarde el producto primero; luego edítelo para subir un archivo."/>
+                                            </small>
+                                        </h:panelGroup>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="vb-modal__foot">
+                            <h:panelGroup rendered="#{not productoBean.modalSoloLectura}">
+                                <h:commandButton value="#{productoBean.modoEdicion ? 'Actualizar' : 'Guardar'}"
+                                                 action="#{productoBean.guardarProducto}"
+                                                 styleClass="btn-primary"/>
+                                <h:commandButton value="Cancelar" action="#{productoBean.cerrarModalProducto}"
+                                                 immediate="true" styleClass="btn-ghost"/>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{productoBean.modalSoloLectura}">
+                                <h:commandButton value="Cerrar" action="#{productoBean.cerrarModalProducto}"
+                                                 immediate="true" styleClass="btn-primary"/>
+                            </h:panelGroup>
+                        </div>
+                    </div>
+                </h:panelGroup>
+
+            </h:form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+//<![CDATA[
+(function () {
+    var root = document.getElementById('dashRoot');
+    var sidebar = document.getElementById('dashSidebar');
+    var burger = document.getElementById('dashBurger');
+    var scrim = document.getElementById('dashScrim');
+    if (root && sidebar && burger) {
+        function setOpen(open) {
+            root.classList.toggle('dash--sidebar-open', open);
+            sidebar.classList.toggle('is-open', open);
+            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (scrim) {
+                scrim.classList.toggle('dash-scrim--visible', open);
+                if (open) {
+                    scrim.removeAttribute('hidden');
+                } else {
+                    scrim.setAttribute('hidden', 'hidden');
+                }
+            }
+        }
+        burger.addEventListener('click', function () {
+            setOpen(!root.classList.contains('dash--sidebar-open'));
+        });
+        if (scrim) {
+            scrim.addEventListener('click', function () {
+                setOpen(false);
+            });
+        }
+    }
+
+})();
+
+function filtrarTabla() {
+    var input = document.getElementById('filtroTexto');
+    if (!input) return;
+    var filtro = input.value.toLowerCase().trim();
+    var table = document.querySelector('.data-table');
+    if (!table) return;
+    var rows = table.querySelectorAll('tbody tr');
+    var count = 0;
+    for (var i = 0; i < rows.length; i++) {
+        var nombre = rows[i].querySelector('.cell-product__name');
+        if (!nombre) continue;
+        var texto = nombre.textContent.toLowerCase();
+        if (!filtro || texto.indexOf(filtro) >= 0) {
+            rows[i].style.display = '';
+            count++;
+        } else {
+            rows[i].style.display = 'none';
+        }
+    }
+    var emptyHint = document.querySelector('.empty-hint');
+    if (emptyHint) {
+        emptyHint.style.display = (count === 0 && filtro) ? 'block' : 'none';
+    }
+}
+
+function confirmarEliminar(id) {
+    if (typeof Swal === 'undefined') {
+        if (window.confirm('Eliminar este producto?')) {
+            enviarEliminar(id);
+        }
+        return;
+    }
+    Swal.fire({
+        title: 'Eliminar producto?',
+        text: 'Esta acci\u00f3n no se puede deshacer.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#7b2cbf',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'S\u00ed, eliminar',
+        cancelButtonText: 'Cancelar'
+    }).then(function (result) {
+        if (result.isConfirmed) {
+            enviarEliminar(id);
+        }
+    });
+}
+
+function enviarEliminar(id) {
+    var input = document.getElementById('campoIdBorrar');
+    var btn = document.getElementById('btnEjecutarBorrado');
+    if (!input || !btn) return;
+    input.value = id;
+    btn.click();
+}
+
+function vbSubirImagenProducto() {
+    var ctxEl = document.getElementById('vbAppCtx');
+    var pidEl = document.getElementById('vbModalProductId');
+    var fileEl = document.getElementById('modalUploadFile');
+    var ctx = ctxEl ? (ctxEl.value || '') : '';
+    var pid = pidEl ? (pidEl.value || '').trim() : '';
+    if (!pid) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({title: 'Sin ID', text: 'Guarde el producto y vuelva a abrir edici\u00f3n.', icon: 'info'});
+        }
+        return;
+    }
+    if (!fileEl || !fileEl.files || fileEl.files.length === 0) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({title: 'Archivo', text: 'Seleccione una imagen.', icon: 'info'});
+        }
+        return;
+    }
+    var fd = new FormData();
+    fd.append('productId', pid);
+    fd.append('file', fileEl.files[0]);
+    fetch(ctx + '/uploadImage', { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            window.location.assign(ctx + '/views/productos/lista.xhtml');
+        })
+        .catch(function () {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({title: 'Error', text: 'No se pudo subir la imagen.', icon: 'error'});
+            }
+        });
+}
+
+(function () {
+    var t = '#{requestScope.toastType}';
+    var m = '#{requestScope.toastMessage}';
+    if (t && m && typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: t,
+            title: m,
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            didOpen: function (toast) {
+                toast.addEventListener('mouseenter', Swal.stopTimer);
+                toast.addEventListener('mouseleave', Swal.resumeTimer);
+            }
+        });
+    }
+})();
+
+(function () {
+    var root = document.documentElement;
+    var storageKey = 'ventasbasico.theme';
+
+    function applyTheme(mode) {
+        var dark = mode === 'dark';
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        var btn = document.getElementById('themeToggle');
+        if (btn) {
+            btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        }
+        try {
+            localStorage.setItem(storageKey, dark ? 'dark' : 'light');
+        } catch (e) { /* ignore */ }
+    }
+
+    var initial = 'light';
+    try {
+        initial = localStorage.getItem(storageKey) || 'light';
+    } catch (e) { /* ignore */ }
+    applyTheme(initial === 'dark' ? 'dark' : 'light');
+
+    var themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function () {
+            var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+        });
+    }
+})();
+//]]>
+</script>
+
+</h:body>
+
+</f:view>
+
+</html>

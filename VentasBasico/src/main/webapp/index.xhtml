@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core">
+
+<f:view transient="true">
+
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginController.enrutarDesdeInicio}"/>
+</f:metadata>
+
+<h:head>
+
+    <meta charset="UTF-8"/>
+    <title>VentasBasico</title>
+
+</h:head>
+
+<h:body>
+
+    <p>Cargando…</p>
+
+</h:body>
+
+</f:view>
+
+</html>

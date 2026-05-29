@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view locale="es">
+
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Ventas · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <!-- Sidebar -->
+    <aside class="dash-sidebar" id="dashSidebar" aria-label="Menú principal">
+        <div class="dash-sidebar__brand">
+            <span class="dash-sidebar__mark">VB</span>
+            <div>
+                <div class="dash-sidebar__title">VentasBasico</div>
+                <div class="dash-sidebar__tag">Panel</div>
+            </div>
+        </div>
+        <div class="dash-nav-stack">
+            <nav class="dash-nav">
+                <div class="dash-nav__label">Menú</div>
+                <a class="dash-nav__link" href="lista.xhtml">Inventario</a>
+                <a class="dash-nav__link" href="compras.xhtml">Compras</a>
+                <a class="dash-nav__link dash-nav__link--active" href="ventas.xhtml">Ventas</a>
+                <a class="dash-nav__link" href="pos.xhtml">🛒 Punto de Venta</a>
+                <a class="dash-nav__link" href="reporte.xhtml">📊 Reporte Diario</a>
+            </nav>
+        </div>
+        <div class="dash-sidebar__foot">
+            <small>SENATI · MVC + JPA</small>
+        </div>
+    </aside>
+
+    <div class="dash-body">
+
+        <!-- Topbar -->
+        <header class="dash-topbar">
+            <div class="dash-topbar__left">
+                <button type="button" class="dash-burger" id="dashBurger"
+                        aria-label="Abrir o cerrar menú"
+                        aria-controls="dashSidebar" aria-expanded="false">
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                </button>
+                <div class="dash-topbar__titles">
+                    <h1 class="dash-topbar__title">Módulo de ventas</h1>
+                    <p class="dash-topbar__hint">Registra una venta y genera la boleta PDF al instante.</p>
+                </div>
+            </div>
+            <div class="dash-topbar__center" role="presentation">
+                <span class="dash-topbar__workspace">VentasBasico</span>
+            </div>
+            <div class="dash-topbar__right">
+                <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="Cambiar modo claro u oscuro">
+                    <span class="theme-toggle__track">
+                        <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path fill="currentColor" d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.8 1.42-1.42zm10.48 0l1.79-1.79 1.41 1.41-1.79 1.8-1.41-1.42zM12 4V1h-1v3h1zm0 19v-3h-1v3h1zm8-10h3v-1h-3v1zM1 13h3v-1H1v1zm16.24 6.16l1.8 1.79 1.41-1.41-1.79-1.8-1.42 1.42zM6.76 19.16l-1.8 1.79-1.41-1.41 1.79-1.8 1.42 1.42zM12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>
+                            </svg>
+                        </span>
+                        <span class="theme-toggle__knob"/>
+                        <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16">
+                                <path fill="currentColor" d="M21 14.5A7.5 7.5 0 0 1 9.5 3a7.45 7.45 0 0 1 2.7 5.7 7.5 7.5 0 0 0 8.8 5.8z"/>
+                            </svg>
+                        </span>
+                    </span>
+                </button>
+                <div class="dash-user">
+                    <span class="dash-user__avatar" aria-hidden="true">
+                        <h:outputText value="#{sesionVista.letraUsuario}"/>
+                    </span>
+                    <div class="dash-user__meta">
+                        <span class="dash-user__name">
+                            <h:outputText value="#{sessionScope['authUsername']}"/>
+                        </span>
+                        <span class="dash-user__role">Usuario</span>
+                    </div>
+                </div>
+                <h:form styleClass="dash-logout">
+                    <h:commandButton value="Salir" action="#{loginController.logout}"
+                                     styleClass="btn-outline--compact"/>
+                </h:form>
+            </div>
+        </header>
+
+        <!-- Contenido principal -->
+        <div class="dash-content" id="contenido-principal">
+            <h:form id="frmVentas" prependId="false" styleClass="dash-form">
+
+                <h:messages id="msgsGlobal" layout="list" styleClass="msgs msgs--global"
+                            infoClass="msgs__item msgs__item--info"
+                            warnClass="msgs__item msgs__item--warn"
+                            errorClass="msgs__item msgs__item--err"/>
+
+                <section class="panel panel--lift panel--sell" aria-labelledby="tituloVentas">
+                    <div class="panel__head panel__head--row">
+                        <div>
+                            <h2 id="tituloVentas" class="panel__title">Registrar venta</h2>
+                            <span class="panel__meta">
+                                Completa los datos del cliente y el producto. Al confirmar se genera la boleta PDF.
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid-form">
+
+                        <!-- Producto -->
+                        <div class="grid-form__field">
+                            <h:outputLabel for="ventaProducto" value="Producto *"/>
+                            <h:selectOneMenu id="ventaProducto"
+                                             value="#{productoBean.ventaProductoId}"
+                                             styleClass="input">
+                                <f:selectItem itemLabel="— Seleccione un producto —"
+                                              itemValue="#{null}"
+                                              noSelectionOption="true"/>
+                                <f:selectItems value="#{productoBean.listaProductos}"
+                                               var="p"
+                                               itemValue="#{p.id}"
+                                               itemLabel="#{p.nombre}  (stock: #{p.stock})"/>
+                                <f:ajax event="change" execute="@this"
+                                        render="ventaDetalle ventaResumen"/>
+                            </h:selectOneMenu>
+                        </div>
+
+                        <!-- Cantidad -->
+                        <div class="grid-form__field">
+                            <h:outputLabel for="ventaCantidad" value="Cantidad *"/>
+                            <h:inputText id="ventaCantidad"
+                                         value="#{productoBean.ventaCantidad}"
+                                         styleClass="input"
+                                         pt:type="number"
+                                         pt:min="1">
+                                <f:ajax event="change" execute="@this"
+                                        render="ventaDetalle ventaResumen"/>
+                            </h:inputText>
+                        </div>
+
+                        <!-- Nombre del cliente -->
+                        <div class="grid-form__field">
+                            <h:outputLabel for="ventaClienteNombreInput" value="Nombre del cliente *"/>
+                            <h:inputText id="ventaClienteNombreInput"
+                                         value="#{productoBean.ventaClienteNombre}"
+                                         styleClass="input"
+                                         pt:placeholder="Ej: Juan Pérez"/>
+                        </div>
+
+                        <!-- Documento del cliente -->
+                        <div class="grid-form__field">
+                            <h:outputLabel for="ventaClienteDocumentoInput" value="DNI / RUC del cliente *"/>
+                            <h:inputText id="ventaClienteDocumentoInput"
+                                         value="#{productoBean.ventaClienteDocumento}"
+                                         styleClass="input"
+                                         pt:placeholder="Ej: 12345678"/>
+                        </div>
+
+                        <!-- Detalle calculado -->
+                        <div class="grid-form__field">
+                            <h:outputLabel value="Detalle"/>
+                            <h:panelGroup layout="block" styleClass="field-summary" id="ventaDetalle">
+                                <h:outputText value="#{productoBean.ventaProducto != null ? productoBean.ventaProducto.nombre : 'Sin selección'}"/>
+                                <h:panelGroup layout="block" styleClass="field-summary__sub">
+                                    S/ <h:outputText value="#{productoBean.totalVenta}">
+                                        <f:convertNumber minFractionDigits="2" maxFractionDigits="2"
+                                                         locale="en_US" groupingUsed="false"/>
+                                    </h:outputText>
+                                </h:panelGroup>
+                            </h:panelGroup>
+                        </div>
+
+                        <!-- Botón registrar -->
+                        <div class="grid-form__actions">
+                            <h:commandButton value="Registrar venta y generar boleta PDF"
+                                             action="#{productoBean.registrarVenta}"
+                                             styleClass="btn-primary"
+                                             title="Descuenta stock y abre la boleta en PDF"/>
+                        </div>
+
+                    </div><!-- /.grid-form -->
+
+                    <!-- Resumen lateral -->
+                    <h:panelGroup layout="block" styleClass="panel__stack" id="ventaResumen">
+                        <p class="panel__note">Resumen de venta</p>
+                        <div class="mini-line">Producto:
+                            <h:outputText value="#{productoBean.ventaProducto != null ? productoBean.ventaProducto.nombre : 'Sin selección'}"/>
+                        </div>
+                        <div class="mini-line">Cantidad:
+                            <h:outputText value="#{productoBean.ventaCantidad}"/>
+                        </div>
+                        <div class="mini-line">Precio unitario: S/
+                            <h:outputText value="#{productoBean.ventaProducto != null ? productoBean.ventaProducto.precio : 0}">
+                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2"
+                                                 locale="en_US" groupingUsed="false"/>
+                            </h:outputText>
+                        </div>
+                        <div class="mini-line">Total: S/
+                            <h:outputText value="#{productoBean.totalVenta}">
+                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2"
+                                                 locale="en_US" groupingUsed="false"/>
+                            </h:outputText>
+                        </div>
+                        <div class="mini-line">Stock disponible:
+                            <h:outputText value="#{productoBean.ventaProducto != null ? productoBean.ventaProducto.stock : 0}"/>
+                        </div>
+                        <div class="mini-line">Stock tras venta:
+                            <h:outputText value="#{productoBean.stockProyectadoVenta}"/>
+                        </div>
+                    </h:panelGroup>
+
+                </section>
+
+            </h:form>
+        </div><!-- /.dash-content -->
+
+    </div><!-- /.dash-body -->
+</div><!-- /.dash -->
+
+<script>
+//<![CDATA[
+(function () {
+    var root = document.getElementById('dashRoot');
+    var sidebar = document.getElementById('dashSidebar');
+    var burger = document.getElementById('dashBurger');
+    var scrim = document.getElementById('dashScrim');
+    if (root && sidebar && burger) {
+        function setOpen(open) {
+            root.classList.toggle('dash--sidebar-open', open);
+            sidebar.classList.toggle('is-open', open);
+            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (scrim) {
+                scrim.classList.toggle('dash-scrim--visible', open);
+                if (open) { scrim.removeAttribute('hidden'); }
+                else { scrim.setAttribute('hidden', 'hidden'); }
+            }
+        }
+        burger.addEventListener('click', function () {
+            setOpen(!root.classList.contains('dash--sidebar-open'));
+        });
+        if (scrim) {
+            scrim.addEventListener('click', function () { setOpen(false); });
+        }
+    }
+})();
+
+// Abrir boleta en nueva pestaña — llamado desde oncomplete de f:ajax
+function vbAbrirBoleta(elementId) {
+    var el = document.getElementById(elementId);
+    if (el) {
+        var url = (el.value || el.textContent || '').trim();
+        if (url && url.indexOf('/boleta.pdf') !== -1) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+    }
+}
+
+(function () {
+    var t = '#{requestScope.toastType}';
+    var m = '#{requestScope.toastMessage}';
+    if (t && m && typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: t, title: m, toast: true, position: 'top-end',
+            showConfirmButton: false, timer: 3000, timerProgressBar: true,
+            didOpen: function (toast) {
+                toast.addEventListener('mouseenter', Swal.stopTimer);
+                toast.addEventListener('mouseleave', Swal.resumeTimer);
+            }
+        });
+    }
+})();
+
+(function () {
+    var root = document.documentElement;
+    var storageKey = 'ventasbasico.theme';
+    function applyTheme(mode) {
+        var dark = mode === 'dark';
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        var btn = document.getElementById('themeToggle');
+        if (btn) { btn.setAttribute('aria-pressed', dark ? 'true' : 'false'); }
+        try { localStorage.setItem(storageKey, dark ? 'dark' : 'light'); } catch (e) {}
+    }
+    var initial = 'light';
+    try { initial = localStorage.getItem(storageKey) || 'light'; } catch (e) {}
+    applyTheme(initial === 'dark' ? 'dark' : 'light');
+    var themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function () {
+            var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+        });
+    }
+})();
+//]]>
+</script>
+
+</h:body>
+</f:view>
+</html>

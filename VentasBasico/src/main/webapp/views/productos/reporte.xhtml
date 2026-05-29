@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets"
+      lang="es">
+
+<f:view locale="es">
+
+<f:metadata>
+    <f:event type="preRenderView" listener="#{loginGuard.verificarSesion}"/>
+</f:metadata>
+
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Reporte Diario · VentasBasico</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" type="text/css"
+          href="#{facesContext.externalContext.requestContextPath}/resources/css/app.css"/>
+    <style>
+        /* ── Reporte ─────────────────────────────────────────────────────── */
+        .reporte-nav {
+            display: flex; align-items: center; gap: .75rem;
+            margin-bottom: 1.25rem; flex-wrap: wrap;
+        }
+        .reporte-fecha {
+            font-size: 1.15rem; font-weight: 600;
+            color: var(--color-primary, #7b2cbf);
+            min-width: 120px; text-align: center;
+        }
+
+        .kpi-reporte {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .kpi-r {
+            background: var(--color-surface, #fff);
+            border: 1px solid var(--color-border, #e5e7eb);
+            border-radius: 12px;
+            padding: 1.1rem 1.25rem;
+            text-align: center;
+        }
+        .kpi-r__label { font-size: .8rem; color: var(--color-muted, #6b7280); margin-bottom: .3rem; }
+        .kpi-r__value { font-size: 1.8rem; font-weight: 700; color: var(--color-primary, #7b2cbf); }
+        .kpi-r--green .kpi-r__value { color: #10b981; }
+        .kpi-r--amber .kpi-r__value { color: #f59e0b; }
+
+        .detalle-venta {
+            background: var(--color-surface-alt, #f9fafb);
+            border-radius: 8px;
+            padding: .6rem .9rem;
+            margin-bottom: .5rem;
+            font-size: .88rem;
+        }
+        .detalle-venta__head {
+            display: flex; justify-content: space-between; align-items: center;
+            font-weight: 600; margin-bottom: .3rem;
+        }
+        .detalle-venta__items { color: var(--color-muted, #6b7280); }
+        .detalle-venta__total { color: var(--color-primary, #7b2cbf); font-weight: 700; }
+        .detalle-venta__ganancia { color: #10b981; font-size: .82rem; }
+
+        .empty-reporte { text-align: center; color: var(--color-muted, #6b7280); padding: 3rem 0; }
+    </style>
+</h:head>
+
+<h:body>
+<div class="dash" id="dashRoot">
+    <div class="dash-scrim" id="dashScrim" hidden="hidden"/>
+
+    <aside class="dash-sidebar" id="dashSidebar" aria-label="Menú principal">
+        <div class="dash-sidebar__brand">
+            <span class="dash-sidebar__mark">VB</span>
+            <div>
+                <div class="dash-sidebar__title">VentasBasico</div>
+                <div class="dash-sidebar__tag">Panel</div>
+            </div>
+        </div>
+        <div class="dash-nav-stack">
+            <nav class="dash-nav">
+                <div class="dash-nav__label">Menú</div>
+                <a class="dash-nav__link" href="lista.xhtml">Inventario</a>
+                <a class="dash-nav__link" href="compras.xhtml">Compras</a>
+                <a class="dash-nav__link" href="ventas.xhtml">Ventas</a>
+                <a class="dash-nav__link" href="pos.xhtml">🛒 Punto de Venta</a>
+                <a class="dash-nav__link dash-nav__link--active" href="reporte.xhtml">📊 Reporte Diario</a>
+            </nav>
+        </div>
+        <div class="dash-sidebar__foot"><small>SENATI · MVC + JPA</small></div>
+    </aside>
+
+    <div class="dash-body">
+        <header class="dash-topbar">
+            <div class="dash-topbar__left">
+                <button type="button" class="dash-burger" id="dashBurger"
+                        aria-label="Abrir o cerrar menú" aria-controls="dashSidebar" aria-expanded="false">
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                    <span class="dash-burger__bar" aria-hidden="true"/>
+                </button>
+                <div class="dash-topbar__titles">
+                    <h1 class="dash-topbar__title">Reporte Diario</h1>
+                    <p class="dash-topbar__hint">Resumen de ventas y ganancia neta del día.</p>
+                </div>
+            </div>
+            <div class="dash-topbar__center" role="presentation">
+                <span class="dash-topbar__workspace">VentasBasico</span>
+            </div>
+            <div class="dash-topbar__right">
+                <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false"
+                        aria-label="Cambiar modo claro u oscuro">
+                    <span class="theme-toggle__track">
+                        <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.8 1.42-1.42zm10.48 0l1.79-1.79 1.41 1.41-1.79 1.8-1.41-1.42zM12 4V1h-1v3h1zm0 19v-3h-1v3h1zm8-10h3v-1h-3v1zM1 13h3v-1H1v1zm16.24 6.16l1.8 1.79 1.41-1.41-1.79-1.8-1.42 1.42zM6.76 19.16l-1.8 1.79-1.41-1.41 1.79-1.8 1.42 1.42zM12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg>
+                        </span>
+                        <span class="theme-toggle__knob"/>
+                        <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M21 14.5A7.5 7.5 0 0 1 9.5 3a7.45 7.45 0 0 1 2.7 5.7 7.5 7.5 0 0 0 8.8 5.8z"/></svg>
+                        </span>
+                    </span>
+                </button>
+                <div class="dash-user">
+                    <span class="dash-user__avatar" aria-hidden="true"><h:outputText value="#{sesionVista.letraUsuario}"/></span>
+                    <div class="dash-user__meta">
+                        <span class="dash-user__name"><h:outputText value="#{sessionScope['authUsername']}"/></span>
+                        <span class="dash-user__role">Usuario</span>
+                    </div>
+                </div>
+                <h:form styleClass="dash-logout">
+                    <h:commandButton value="Salir" action="#{loginController.logout}" styleClass="btn-outline--compact"/>
+                </h:form>
+            </div>
+        </header>
+
+        <div class="dash-content" id="contenido-principal">
+            <h:form id="frmReporte" prependId="false" styleClass="dash-form">
+
+                <!-- Navegación de fecha -->
+                <div class="reporte-nav">
+                    <h:commandButton value="◀ Día anterior" action="#{reporteBean.diaAnterior}"
+                                     styleClass="btn-ghost" update="panelReporte"/>
+                    <span class="reporte-fecha">
+                        <h:outputText value="#{reporteBean.fechaFormateada}"/>
+                        <h:outputText value=" (Hoy)" rendered="#{reporteBean.hoy}"
+                                      style="font-size:.75rem; color:#10b981;"/>
+                    </span>
+                    <h:commandButton value="Día siguiente ▶" action="#{reporteBean.diaSiguiente}"
+                                     styleClass="btn-ghost" update="panelReporte"
+                                     disabled="#{reporteBean.hoy}"/>
+                    <h:commandButton value="📅 Hoy" action="#{reporteBean.irHoy}"
+                                     styleClass="btn-secondary" update="panelReporte"
+                                     rendered="#{not reporteBean.hoy}"/>
+                </div>
+
+                <h:panelGroup id="panelReporte" layout="block">
+
+                    <!-- KPIs del día -->
+                    <div class="kpi-reporte">
+                        <div class="kpi-r">
+                            <div class="kpi-r__label">Ventas realizadas</div>
+                            <div class="kpi-r__value"><h:outputText value="#{reporteBean.cantidadVentas}"/></div>
+                        </div>
+                        <div class="kpi-r">
+                            <div class="kpi-r__label">Total recaudado</div>
+                            <div class="kpi-r__value">
+                                S/ <h:outputText value="#{reporteBean.totalDia}">
+                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                </h:outputText>
+                            </div>
+                        </div>
+                        <div class="kpi-r kpi-r--green">
+                            <div class="kpi-r__label">Ganancia neta</div>
+                            <div class="kpi-r__value">
+                                S/ <h:outputText value="#{reporteBean.gananciaNeta}">
+                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                </h:outputText>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detalle de ventas -->
+                    <section class="panel panel--lift" aria-labelledby="tituloVentasDia">
+                        <div class="panel__head">
+                            <h2 id="tituloVentasDia" class="panel__title">Ventas del día</h2>
+                            <span class="panel__meta"><h:outputText value="#{reporteBean.cantidadVentas}"/> transacciones</span>
+                        </div>
+
+                        <h:panelGroup layout="block" rendered="#{empty reporteBean.ventasDelDia}">
+                            <div class="empty-reporte">
+                                <p>📭 No hay ventas registradas para este día.</p>
+                                <p><a href="pos.xhtml">Ir al Punto de Venta →</a></p>
+                            </div>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" rendered="#{not empty reporteBean.ventasDelDia}">
+                            <table class="data-table data-table--rounded">
+                                <thead class="data-table__head">
+                                    <tr>
+                                        <th scope="col">#</th>
+                                        <th scope="col">Hora</th>
+                                        <th scope="col">Cliente</th>
+                                        <th scope="col">Productos</th>
+                                        <th class="col-price" scope="col">Total</th>
+                                        <th class="col-price" scope="col">Ganancia</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{reporteBean.ventasDelDia}" var="v">
+                                        <tr class="data-table__row">
+                                            <td><span class="cell-num"><h:outputText value="#{v.id}"/></span></td>
+                                            <td>
+                                                <h:outputText value="#{reporteBean.formatearHora(v)}"/>
+                                            </td>
+                                            <td><h:outputText value="#{v.clienteNombre != null ? v.clienteNombre : 'Consumidor final'}"/></td>
+                                            <td>
+                                                <ui:repeat value="#{v.detalles}" var="d" varStatus="ds">
+                                                    <h:outputText value="#{d.producto.nombre} x#{d.cantidad}"/>
+                                                    <h:outputText value=", " rendered="#{not ds.last}"/>
+                                                </ui:repeat>
+                                            </td>
+                                            <td class="col-price" style="color:var(--color-primary,#7b2cbf); font-weight:600;">
+                                                S/ <h:outputText value="#{v.totalPagado}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                            <td class="col-price" style="color:#10b981; font-weight:600;">
+                                                S/ <h:outputText value="#{reporteBean.calcularGananciaVenta(v)}">
+                                                    <f:convertNumber minFractionDigits="2" maxFractionDigits="2" locale="en_US"/>
+                                                </h:outputText>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </h:panelGroup>
+                    </section>
+
+                </h:panelGroup>
+
+            </h:form>
+        </div>
+    </div>
+</div>
+
+<script>
+//<![CDATA[
+(function () {
+    var root = document.getElementById('dashRoot');
+    var sidebar = document.getElementById('dashSidebar');
+    var burger = document.getElementById('dashBurger');
+    var scrim = document.getElementById('dashScrim');
+    if (root && sidebar && burger) {
+        function setOpen(open) {
+            root.classList.toggle('dash--sidebar-open', open);
+            sidebar.classList.toggle('is-open', open);
+            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (scrim) {
+                scrim.classList.toggle('dash-scrim--visible', open);
+                if (open) { scrim.removeAttribute('hidden'); } else { scrim.setAttribute('hidden', 'hidden'); }
+            }
+        }
+        burger.addEventListener('click', function () { setOpen(!root.classList.contains('dash--sidebar-open')); });
+        if (scrim) { scrim.addEventListener('click', function () { setOpen(false); }); }
+    }
+})();
+
+(function () {
+    var root = document.documentElement;
+    var storageKey = 'ventasbasico.theme';
+    function applyTheme(mode) {
+        var dark = mode === 'dark';
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        var btn = document.getElementById('themeToggle');
+        if (btn) { btn.setAttribute('aria-pressed', dark ? 'true' : 'false'); }
+        try { localStorage.setItem(storageKey, dark ? 'dark' : 'light'); } catch (e) {}
+    }
+    var initial = 'light';
+    try { initial = localStorage.getItem(storageKey) || 'light'; } catch (e) {}
+    applyTheme(initial === 'dark' ? 'dark' : 'light');
+    var themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function () {
+            var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+        });
+    }
+})();
+//]]>
+</script>
+
+</h:body>
+</f:view>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:pt="jakarta.faces.passthrough"
+      lang="es">
+
+<f:view transient="true">
+    <h:head>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <title>Login · VentasBasico</title>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+        <link rel="stylesheet" type="text/css" href="#{facesContext.externalContext.requestContextPath}/resources/css/login.css"/>
+    </h:head>
+
+    <h:body>
+        <div class="login-page" id="loginPage">
+
+            <div class="login-card">
+
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Cambiar Tema">
+            <span class="theme-toggle__track">
+                <span class="theme-toggle__knob"/>
+            </span>
+                </button>
+
+                <section class="login-panel">
+                    <h1 class="login-panel__title">VentasBasico</h1>
+                    <p class="login-panel__subtitle">Ingresa al sistema</p>
+
+                    <h:panelGroup layout="block" styleClass="login-alert" rendered="#{param['error'] eq '1'}">
+                        <span>Usuario o contraseña incorrectos.</span>
+                    </h:panelGroup>
+
+                    <h:form styleClass="login-form" prependId="false">
+
+                        <div class="field">
+                            <span class="field__label">Usuario</span>
+                            <div class="field__row">
+                                <h:inputText id="usuario" value="#{loginController.username}"
+                                             styleClass="field__input" pt:placeholder="admin"/>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <span class="field__label">Contraseña</span>
+                            <div class="field__row field__row--password">
+                                <h:inputText id="clave" value="#{loginController.password}"
+                                             styleClass="field__input" pt:type="password" pt:placeholder="••••••••"/>
+
+                                <button type="button" class="field__eye" id="togglePassword">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <h:commandButton value="Iniciar sesión" action="#{loginController.login}" styleClass="btn-login"/>
+                    </h:form>
+                </section>
+
+            </div>
+
+        </div>
+
+        <script>
+            //<![CDATA[
+            (function () {
+                var root = document.documentElement;
+                var page = document.getElementById('loginPage');
+                var storageKey = 'ventasbasico.theme';
+
+                function applyTheme(mode) {
+                    var dark = mode === 'dark';
+                    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+                    if (page) page.setAttribute('data-theme', dark ? 'dark' : 'light');
+                }
+
+                var initial = localStorage.getItem(storageKey) || 'light';
+                applyTheme(initial);
+
+                document.getElementById('themeToggle').addEventListener('click', function () {
+                    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                    applyTheme(next);
+                    localStorage.setItem(storageKey, next);
+                });
+
+                var pwd = document.getElementById('clave');
+                document.getElementById('togglePassword').addEventListener('click', function () {
+                    var isPassword = pwd.getAttribute('type') === 'password';
+                    pwd.setAttribute('type', isPassword ? 'text' : 'password');
+                });
+            })();
+            //]]>
+        </script>
+    </h:body>
+</f:view>
+</html>
